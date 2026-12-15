@@ -1,23 +1,35 @@
-<<<<<<< HEAD
+
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
     public float forwardSpeed = 5f;
-    public float laneSpeed = 5f;
-    public float middleLaneX = -3.188f;   // road center
-    public float landDistance = 3.33f;
+    public float laneSpeed = 15f;
     public float gravity = -20f;
 
-    private CharacterController controller;
-    private int currentLane = 1;
+    public Renderer road;
 
-  
+    public float middleLaneX = 0f;
+    public float landDistance = 3.33f;
+    CharacterController controller;
+    int currentLane = 1;
+    float yVelocity;
+
 
     void Start()
     {
         controller = GetComponent<CharacterController>();
 
+        if (road != null)
+        {
+            middleLaneX = road.bounds.center.x;
+            landDistance = road.bounds.size.x / 3f;
+        }
+
+        controller.enabled = false;
+        Vector3 p = transform.position;
+        transform.position = p;
+        controller.enabled = true;
     }
 
     void Update()
@@ -35,65 +47,15 @@ public class PlayerController : MonoBehaviour
         }
 
         //Calculate the position
-        float target = middleLaneX + (currentLane - 1) * landDistance;
+        float targetX = middleLaneX + (currentLane - 1) * landDistance;
 
         // use to move between lane
-        float newX = Mathf.MoveTowards (
-            transform.position.x,
-            target,
-            laneSpeed * Time.deltaTime
-        );
+        float newX = Mathf.MoveTowards(transform.position.x, targetX, laneSpeed * Time.deltaTime);
+        float xMove = newX - transform.position.x;
 
         float xMovement = newX - transform.position.x;
         
         //Move forward
-        Vector3 movement = new Vector3(
-            xMovement,
-            0,
-            forwardSpeed * Time.deltaTime
-        );
-
-        controller.Move(movement);
+        controller.Move(new Vector3(xMove, yVelocity * Time.deltaTime, forwardSpeed * Time.deltaTime));
     }
 }
-=======
-
-using UnityEngine;
-
-[RequireComponent(typeof(CharacterController))]
-public class PlayerController : MonoBehaviour
-{
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float rotationSpeed = 180f;
-
-    private CharacterController controller;
-
-    private void Awake()
-    {
-        controller = GetComponent<CharacterController>();
-    }
-
-    private void Update()
-    {
-        float horizontal = Input.GetAxis("Horizontal");
-        float vertical = Input.GetAxis("Vertical");
-
-        Vector3 movement = new Vector3(horizontal, 0f, vertical);
-
-        if (movement.magnitude > 1f)
-            movement.Normalize();
-
-        controller.Move(movement * moveSpeed * Time.deltaTime);
-
-        if (movement.sqrMagnitude > 0.01f)
-        {
-            Quaternion targetRotation = Quaternion.LookRotation(movement);
-            transform.rotation = Quaternion.RotateTowards(
-                transform.rotation,
-                targetRotation,
-                rotationSpeed * Time.deltaTime
-            );
-        }
-    }
-}
->>>>>>> fb454f4 (update)
