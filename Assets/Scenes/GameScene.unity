@@ -4563,10 +4563,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   forwardSpeed: 5
-  laneSpeed: 5
-  middleLaneX: -3.188
-  landDistance: 3
+  laneSpeed: 15
   gravity: -20
+  road: {fileID: 1071582996}
+  middleLaneX: 0
+  landDistance: 3.33
 --- !u!1 &546314901
 GameObject:
   m_ObjectHideFlags: 0
