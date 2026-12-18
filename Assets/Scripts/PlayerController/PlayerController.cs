@@ -4,6 +4,8 @@ public class PlayerController : MonoBehaviour
 {
     [SerializeField] private PlayerController player;
     [SerializeField] private float startDelay = 3f;
+
+    public Renderer road;
     public float normalSpeed = 6f;
     public float fastSpeed = 10f;
 
