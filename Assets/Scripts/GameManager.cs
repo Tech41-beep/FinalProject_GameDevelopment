@@ -27,6 +27,7 @@ public class GameManager : MonoBehaviour
     public TMP_Text winScoreText;
     public TMP_Text overScoreText;
     public TMP_Text bestScoreText;
+  
 
     private int score = 0;
     private bool gameEnded = false;

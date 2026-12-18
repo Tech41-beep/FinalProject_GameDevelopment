@@ -19,6 +19,7 @@ public class QuestionManager : MonoBehaviour
 
     [Header("UI References")]
     [SerializeField] private GameObject questionPanel;
+
     [SerializeField] private TMP_Text questionText;
     [SerializeField] private TMP_Text feedbackText;
     [SerializeField] private Button trueButton;
@@ -30,7 +31,7 @@ public class QuestionManager : MonoBehaviour
     private bool isQuestionOpen;
     private bool hasAnswered;
     private bool gameWasPausedBeforeQuestion;
-
+    private bool lastAnswerCorrect;
     private void Awake()
     {
         if (questionPanel != null)
@@ -124,6 +125,7 @@ private void SubmitAnswer(bool selectedAnswer)
     Question question = questionOrder[currentQuestionIndex];
 
     bool isCorrect = selectedAnswer == question.correctAnswer;
+    lastAnswerCorrect = isCorrect;
 
     if (isCorrect)
     {
@@ -157,6 +159,9 @@ private void SubmitAnswer(bool selectedAnswer)
 
         // Restore the time scale that was active before the question appeared.
         Time.timeScale = gameWasPausedBeforeQuestion ? 0f : 1f;
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.OnAnswer(lastAnswerCorrect);
     }
 
     private bool AreReferencesAssigned()
