@@ -1,4 +1,4 @@
-
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
@@ -6,6 +6,11 @@ using TMPro;
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
+
+    [Header("Player")]
+    public PlayerController player;
+    public float startDelay = 3f;   // idle time before running
+    public float resultDelay = 2f;
 
     [Header("Game Rules")]
     public int lives = 3;
@@ -56,6 +61,12 @@ public class GameManager : MonoBehaviour
             gameOverPanel.SetActive(false);
 
         UpdateUI();
+        StartCoroutine(BeginGame());
+    }
+    private IEnumerator BeginGame()
+    {
+        yield return new WaitForSeconds(startDelay); // idle plays here
+        player.StartRun();
     }
 
     // Convert English numbers into Khmer numerals
@@ -94,16 +105,29 @@ public class GameManager : MonoBehaviour
                 Win();
                 return;
             }
+
+            UpdateUI();
         }
         else
         {
-            lives--;
+            LoseLife();
+        }
+    }
 
-            if (lives <= 0)
-            {
-                GameOver();
-                return;
-            }
+    public void onObstacleHit()
+    {
+        if (gameEnded) return;
+        LoseLife();
+    }
+
+    private void LoseLife()
+    {
+        lives--;
+        if (lives <= 0)
+        {
+            lives = 0;
+            GameOver();
+            return;
         }
 
         UpdateUI();
@@ -136,35 +160,43 @@ public class GameManager : MonoBehaviour
     private void Win()
     {
         gameEnded = true;
-
         SaveBest();
-
-        if (winScoreText != null)
-            winScoreText.text = "Score: " + ToKhmer(score);
-
-        if (winPanel != null)
-            winPanel.SetActive(true);
-
-        Time.timeScale = 0f;
+        UpdateUI();
+        player.Win();
+        StartCoroutine(ShowResult(true));
     }
 
     private void GameOver()
     {
         gameEnded = true;
-
         SaveBest();
+        UpdateUI();
+        player.Lose();
+        StartCoroutine(ShowResult(false));
+    }
 
-        if (overScoreText != null)
-            overScoreText.text = "Score: " + ToKhmer(score);
+    private IEnumerator ShowResult(bool won)
+    {
+        yield return new WaitForSeconds(resultDelay);
 
-        if (bestScoreText != null)
-            bestScoreText.text =
-                "Best: " + ToKhmer(PlayerPrefs.GetInt("BestScore", 0));
+        if (won)
+        {
+            if (winScoreText != null)
+                winScoreText.text = "Score: " + ToKhmer(score);
+            if (winPanel != null)
+                winPanel.SetActive(true);
+        }
+        else
+        {
+            if (overScoreText != null)
+                overScoreText.text = "Score: " + ToKhmer(score);
+            if (bestScoreText != null)
+                bestScoreText.text = "Best: " + ToKhmer(PlayerPrefs.GetInt("BestScore", 0));
+            if (gameOverPanel != null)
+                gameOverPanel.SetActive(true);
+        }
 
-        if (gameOverPanel != null)
-            gameOverPanel.SetActive(true);
-
-        Time.timeScale = 0f;
+        Time.timeScale = 0f; 
     }
 
     private void SaveBest()

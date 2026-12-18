@@ -1,61 +1,71 @@
-
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
-    public float forwardSpeed = 5f;
-    public float laneSpeed = 15f;
-    public float gravity = -20f;
+    [SerializeField] private PlayerController player;
+    [SerializeField] private float startDelay = 3f;
+    public float normalSpeed = 6f;
+    public float fastSpeed = 10f;
 
-    public Renderer road;
-
-    public float middleLaneX = 0f;
-    public float landDistance = 3.33f;
-    CharacterController controller;
-    int currentLane = 1;
-    float yVelocity;
-
+    private float laneDistance = 2f;
+    private float laneChangeSpeed = 10f;
+    private float normalAnimSpeed = 1f;
+    private float fastAnimaSpeed = 1.4f;
+    private Animator animator;
+    private int lane = 1; 
+    private float centerX;
+    private bool isRunning;
+    private bool isGameOver;
+    private bool gameStarted;
 
     void Start()
     {
-        controller = GetComponent<CharacterController>();
+        animator = GetComponent<Animator>();
+        centerX = transform.position.x;
 
-        if (road != null)
-        {
-            middleLaneX = road.bounds.center.x;
-            landDistance = road.bounds.size.x / 3f;
-        }
-
-        controller.enabled = false;
-        Vector3 p = transform.position;
-        transform.position = p;
-        controller.enabled = true;
     }
 
     void Update()
     {
-        //press A player move to left
-        if(Input.GetKeyDown(KeyCode.A) && currentLane > 0)
+       if (!isRunning)
         {
-            currentLane--;
+            gameStarted = true;
+            player.StartRun();
         }
 
-        //press D player move to right
-        if(Input.GetKeyDown(KeyCode.D) && currentLane < 2)
-        {
-            currentLane++;
-        }
+        if (Input.GetKeyDown(KeyCode.A) && lane > 0) lane--;
+        if (Input.GetKeyDown(KeyCode.D) && lane < 2) lane++;
 
-        //Calculate the position
-        float targetX = middleLaneX + (currentLane - 1) * landDistance;
+        bool fast = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+        float speed = fast ? fastSpeed : normalSpeed;
+        animator.speed = fast ? fastAnimaSpeed : normalAnimSpeed;
 
-        // use to move between lane
-        float newX = Mathf.MoveTowards(transform.position.x, targetX, laneSpeed * Time.deltaTime);
-        float xMove = newX - transform.position.x;
+        Vector3 position = transform.position;
+        float targetX = centerX + (lane - 1) * laneDistance;
 
-        float xMovement = newX - transform.position.x;
-        
-        //Move forward
-        controller.Move(new Vector3(xMove, yVelocity * Time.deltaTime, forwardSpeed * Time.deltaTime));
+        position.x = Mathf.MoveTowards(position.x, targetX, laneChangeSpeed * Time.deltaTime);
+        position.z = speed * Time.deltaTime;
+        transform.position = position;
+    }
+
+    public void StartRun()
+    {
+        isRunning = true;
+        animator.SetTrigger("StartRun");
+    }
+
+    public void Win()
+    {
+        isRunning = false;
+        isGameOver = true;
+        animator.speed = 1f;
+        animator.SetTrigger("Win");
+    }
+
+    public void Lose()
+    {
+        isRunning = false;
+        animator.speed = 1f;
+        animator.SetTrigger("Lose");
     }
 }
