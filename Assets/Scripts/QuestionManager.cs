@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -19,7 +20,6 @@ public class QuestionManager : MonoBehaviour
 
     [Header("UI References")]
     [SerializeField] private GameObject questionPanel;
-
     [SerializeField] private TMP_Text questionText;
     [SerializeField] private TMP_Text feedbackText;
     [SerializeField] private Button trueButton;
@@ -27,11 +27,13 @@ public class QuestionManager : MonoBehaviour
     [SerializeField] private Button continueButton;
 
     private readonly List<Question> questionOrder = new List<Question>();
+
     private int currentQuestionIndex;
     private bool isQuestionOpen;
     private bool hasAnswered;
     private bool gameWasPausedBeforeQuestion;
     private bool lastAnswerCorrect;
+
     private void Awake()
     {
         if (questionPanel != null)
@@ -69,10 +71,11 @@ public class QuestionManager : MonoBehaviour
         questionOrder.Clear();
         questionOrder.AddRange(questions);
 
-        // Shuffle the questions so they appear in a random order without repeats.
+        // Shuffle questions.
         for (int i = questionOrder.Count - 1; i > 0; i--)
         {
             int randomIndex = Random.Range(0, i + 1);
+
             Question temp = questionOrder[i];
             questionOrder[i] = questionOrder[randomIndex];
             questionOrder[randomIndex] = temp;
@@ -86,9 +89,17 @@ public class QuestionManager : MonoBehaviour
         if (isQuestionOpen)
             return;
 
+        if (GameManager.Instance != null &&
+            GameManager.Instance.IsGameEnded)
+            return;
+
+        // Shuffle again when all questions have been used.
         if (currentQuestionIndex >= questionOrder.Count)
+            BuildQuestionOrder();
+
+        if (questionOrder.Count == 0)
         {
-            Debug.Log("All questions have been answered.");
+            Debug.LogWarning("QuestionManager: No True/False questions assigned.");
             return;
         }
 
@@ -105,48 +116,47 @@ public class QuestionManager : MonoBehaviour
 
         trueButton.interactable = true;
         falseButton.interactable = true;
+
         trueButton.gameObject.SetActive(true);
         falseButton.gameObject.SetActive(true);
         continueButton.gameObject.SetActive(false);
 
         hasAnswered = false;
         isQuestionOpen = true;
+
         questionPanel.SetActive(true);
     }
 
-  
-private void SubmitAnswer(bool selectedAnswer)
-{
-    if (!isQuestionOpen || hasAnswered)
-        return;
-
-    hasAnswered = true;
-
-    Question question = questionOrder[currentQuestionIndex];
-
-    bool isCorrect = selectedAnswer == question.correctAnswer;
-    lastAnswerCorrect = isCorrect;
-
-    if (isCorrect)
+    private void SubmitAnswer(bool selectedAnswer)
     {
-        feedbackText.text = "CORRECT! Great job!";
-        feedbackText.color = Color.green;
+        if (!isQuestionOpen || hasAnswered)
+            return;
+
+        hasAnswered = true;
+
+        Question question = questionOrder[currentQuestionIndex];
+
+        lastAnswerCorrect = selectedAnswer == question.correctAnswer;
+
+        if (lastAnswerCorrect)
+        {
+            feedbackText.text = "CORRECT! Great job!";
+            feedbackText.color = Color.green;
+        }
+        else
+        {
+            feedbackText.text = question.correctAnswer
+                ? "WRONG ANSWER! The correct answer is TRUE."
+                : "WRONG ANSWER! The correct answer is FALSE.";
+
+            feedbackText.color = Color.red;
+        }
+
+        trueButton.interactable = false;
+        falseButton.interactable = false;
+
+        continueButton.gameObject.SetActive(true);
     }
-    else
-    {
-        feedbackText.text = question.correctAnswer
-            ? "WRONG ANSWER! The correct answer is TRUE."
-            : "WRONG ANSWER! The correct answer is FALSE.";
-
-        feedbackText.color = Color.red;
-    }
-
-    trueButton.interactable = false;
-    falseButton.interactable = false;
-
-    continueButton.gameObject.SetActive(true);
-}
-
 
     private void ContinueGame()
     {
@@ -154,31 +164,41 @@ private void SubmitAnswer(bool selectedAnswer)
             return;
 
         currentQuestionIndex++;
+
         isQuestionOpen = false;
         questionPanel.SetActive(false);
 
-        // Restore the time scale that was active before the question appeared.
+        // Restore the previous time scale.
         Time.timeScale = gameWasPausedBeforeQuestion ? 0f : 1f;
 
+        // Send the result to GameManager.
         if (GameManager.Instance != null)
             GameManager.Instance.OnAnswer(lastAnswerCorrect);
+
+        // Select another random question if the game is still running.
+        if (RandomQuestionManager.Instance != null)
+            RandomQuestionManager.Instance.QuestionFinished();
     }
 
     private bool AreReferencesAssigned()
     {
-        if (questionPanel == null || questionText == null || feedbackText == null ||
-            trueButton == null || falseButton == null || continueButton == null)
+        if (questionPanel == null ||
+            questionText == null ||
+            feedbackText == null ||
+            trueButton == null ||
+            falseButton == null ||
+            continueButton == null)
         {
             Debug.LogError(
-                "QuestionManager: Assign all UI references in the Inspector before playing.",
+                "QuestionManager: Assign all UI references in the Inspector.",
                 this);
+
             return false;
         }
 
         return true;
     }
 
-    // Optional: call this from another script if you want to replay the quiz.
     public void RestartQuestions()
     {
         BuildQuestionOrder();

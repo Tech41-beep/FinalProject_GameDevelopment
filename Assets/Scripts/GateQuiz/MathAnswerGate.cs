@@ -1,9 +1,6 @@
 using TMPro;
 using UnityEngine;
 
-// One answer gate. Shows one answer (with its letter ក / ខ / គ) on its front and back.
-// When the player walks into it, it tells the GateQuestionManager which gate was chosen.
-// Text is readable when the player walks toward +Z of the gate (the gate's forward, blue arrow).
 public class MathAnswerGate : MonoBehaviour
 {
     static readonly string[] Letters = { "ក", "ខ", "គ" };

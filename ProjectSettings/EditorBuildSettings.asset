@@ -23,9 +23,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/LoseScene.unity
     guid: 962b11a30d848e1458d902a64e074423
-  - enabled: 1
-    path: Assets/Scenes/QuestionPanel_UI_Only.unity
-    guid: 6f871658ebe8a4350bd7e0797e1fa967
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

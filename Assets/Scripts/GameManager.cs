@@ -66,10 +66,16 @@ public class GameManager : MonoBehaviour
     }
     private IEnumerator BeginGame()
     {
-        yield return new WaitForSeconds(startDelay); // idle plays here
-        player.StartRun();
-    }
+        yield return new WaitForSeconds(startDelay);
 
+        if (player != null)
+            player.StartRun();
+
+        if (RandomQuestionManager.Instance != null)
+            RandomQuestionManager.Instance.StartRandomQuestions();
+        else
+            Debug.LogError("RandomQuestionManager is missing from the scene!");
+    }
     // Convert English numbers into Khmer numerals
     public static string ToKhmer(int number)
     {
@@ -137,13 +143,7 @@ public class GameManager : MonoBehaviour
     // Difficulty progression
     public string GetDifficulty()
     {
-        if (score < 5)
-            return "Addition";
-
-        if (score < 10)
-            return "Subtraction";
-
-        return "Multiplication";
+        return "Khmer Knowledge";
     }
 
     private void UpdateUI()
@@ -225,7 +225,7 @@ public class GameManager : MonoBehaviour
     public void Menu()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene("MainMenu");
+        SceneManager.LoadScene("MainMenuScene");
     }
 
   
