@@ -6,8 +6,26 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MainMenuScene.unity
+    guid: bcf09cb3eca7d7a48a9c40f3bee05ad2
+  - enabled: 1
+    path: Assets/Scenes/HowToPlayScene.unity
+    guid: 558fff848cc02164e9e5eb45911a8707
+  - enabled: 1
+    path: Assets/Scenes/GameScene.unity
+    guid: 4682baf12e4ea0247ae9a2724d1c6f8b
+  - enabled: 1
     path: Assets/Scenes/OldGameScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/Scenes/WinScene.unity
+    guid: 7b88c6ac0e6c28040ba81e8e6a374c82
+  - enabled: 1
+    path: Assets/Scenes/LoseScene.unity
+    guid: 962b11a30d848e1458d902a64e074423
+  - enabled: 1
+    path: Assets/Scenes/QuestionPanel_UI_Only.unity
+    guid: 6f871658ebe8a4350bd7e0797e1fa967
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
