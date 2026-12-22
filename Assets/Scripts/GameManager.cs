@@ -239,42 +239,22 @@ public class GameManager : MonoBehaviour
         StartCoroutine(ShowResult(false));
     }
 
+    [Header("Result Scenes")]
+    public string winScene = "WinScene";
+    public string loseScene = "LoseScene";
+
+    public static int LastCorrect;
+    public static int LastTarget = 15;
+
     private IEnumerator ShowResult(bool won)
     {
+        LastCorrect = score;
+        LastTarget = targetScore;
+
         yield return new WaitForSeconds(resultDelay);
 
-        // No hearts left: start again from the first question.
-        if (!won && restartOnGameOver)
-        {
-            Retry();
-            yield break;
-        }
-
-        if (won)
-        {
-            if (winScoreText != null)
-                winScoreText.text = "Score: " + ToKhmer(score);
-
-            if (winPanel != null)
-                winPanel.SetActive(true);
-        }
-        else
-        {
-            if (overScoreText != null)
-                overScoreText.text = "Score: " + ToKhmer(score);
-
-            if (bestScoreText != null)
-            {
-                bestScoreText.text =
-                    "Best: " +
-                    ToKhmer(PlayerPrefs.GetInt("BestScore", 0));
-            }
-
-            if (gameOverPanel != null)
-                gameOverPanel.SetActive(true);
-        }
-
-        Time.timeScale = 0f;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(won ? winScene : loseScene);
     }
 
     private void SaveBest()

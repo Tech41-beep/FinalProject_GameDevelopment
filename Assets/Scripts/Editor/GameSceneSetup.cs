@@ -6,21 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Tools > Khmer Quiz > Set Up Game Scene
-//
-// Builds the HUD into the open scene as real objects you can select, move
-// and restyle in the Scene view and Inspector:
-//
-//   GameHUD (Canvas)
-//     ScorePanel      Title, Value
-//     QuestionPanel   QuestionText, AnswersText, FeedbackText
-//     QuestionRecord  Title, Value, ProgressBar/Fill
-//     Hearts          Heart1, Heart2, Heart3
-//
-// It also turns on the Advanced Text Generator (needed for Khmer), creates the
-// answer gates under the GateQuestionManager, links the RandomQuestionManager,
-// and saves the scene. Running it again keeps your existing HUD; use
-// "Rebuild HUD" to replace it with a fresh one.
+
 public static class GameSceneSetup
 {
     private const string CardSpritePath = "Assets/Sprites/HUD/Card.png";

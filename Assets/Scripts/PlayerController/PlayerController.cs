@@ -3,16 +3,16 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     [SerializeField] public Renderer road;
-    [SerializeField] private float[] laneX = { 1.83f, 5.44f, 9.01f };
+    [SerializeField] private float[] laneX = { 1.78f, 5.44f, 9.01f };
     public float[] LaneX => laneX;
     public int Lane => lane;
 
     // Lane the player may not move into (-1 = none). Set while a lane is blocked by an obstacle.
     public int BlockedLane { get; set; } = -1;
 
-    public float normalSpeed = 3.5f;
-    public float fastSpeed = 6f;
-    public float slowSpeed = 1.5f;
+    public float normalSpeed = 2.5f;
+    public float fastSpeed = 4f;
+    public float slowSpeed = 1f;
 
     private float slowAnimSpeed = 0.6f;
     private float laneChangeSpeed = 8f;

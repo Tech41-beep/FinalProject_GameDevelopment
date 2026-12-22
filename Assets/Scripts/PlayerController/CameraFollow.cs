@@ -1,8 +1,6 @@
 using UnityEngine;
 
 // Keeps the camera behind the player while they run.
-// The offset is taken from where the camera and player start in the scene,
-// so the framing you set up in the editor is kept.
 public class CameraFollow : MonoBehaviour
 {
     public Transform target;

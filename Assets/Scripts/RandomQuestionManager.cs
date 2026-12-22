@@ -7,6 +7,7 @@ public class RandomQuestionManager : MonoBehaviour
 
     [Header("Question Managers")]
     [SerializeField] private GateQuestionManager multipleChoiceManager;
+    [SerializeField] private float nextQuestionDelay = 2f;
 
     private bool isSelectingQuestion;
 
@@ -65,14 +66,15 @@ public class RandomQuestionManager : MonoBehaviour
         }
     }
 
-    public void QuestionFinished()
+     public void QuestionFinished()
+    {
+        CancelInvoke(nameof(ShowDelayedQuestion));
+        Invoke(nameof(ShowDelayedQuestion), nextQuestionDelay);
+    }
+
+    private void ShowDelayedQuestion()
     {
         isSelectingQuestion = false;
-
-        if (GameManager.Instance != null &&
-            GameManager.Instance.IsGameEnded)
-            return;
-
         ShowRandomQuestion();
     }
 }

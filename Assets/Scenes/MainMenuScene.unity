@@ -1279,7 +1279,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RandomQuestionManager
   multipleChoiceManager: {fileID: 0}
-  trueFalseManager: {fileID: 0}
+  nextQuestionDelay: 2
 --- !u!4 &1259656843
 Transform:
   m_ObjectHideFlags: 0

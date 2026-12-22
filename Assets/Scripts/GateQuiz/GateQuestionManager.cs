@@ -22,7 +22,7 @@ public class GateQuestionManager : MonoBehaviour
     [Header("Runner")]
     public bool alignToPlayerLanes = true;
     public bool respawnAhead = true;
-    public float aheadDistance = 25f;
+    public float aheadDistance = 50f;
 
     [Header("True / False")]
     [Tooltip("Colour of the cube that blocks the unused lane in true / false questions.")]
@@ -298,10 +298,8 @@ public class GateQuestionManager : MonoBehaviour
                 gates[i].SetAnswer(Current.answers[i], khmerFont, letters[i]);
         }
 
-        ShowBlocker(blockedLane);
+        ShowBlocker(blockedLane);  
 
-        if (playerController != null)
-            playerController.BlockedLane = blockedLane;
     }
 
     // Always block an outside lane so both answers can still be reached.
@@ -323,8 +321,10 @@ public class GateQuestionManager : MonoBehaviour
             blocker.name = "LaneBlocker";
             blocker.transform.SetParent(transform, false);
 
-            // The player is blocked by the lane rule, so no physics is needed.
-            Destroy(blocker.GetComponent<Collider>());
+            blocker.GetComponent<Collider>().isTrigger = true;
+            var body = blocker.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            blocker.AddComponent<LaneObstacle>();
 
             blocker.GetComponent<Renderer>().material.color = blockerColor;
         }
@@ -338,6 +338,29 @@ public class GateQuestionManager : MonoBehaviour
         blocker.SetActive(true);
     }
 
+    public void HitObstacle()
+    {
+        if (finished || hasSubmittedCurrentQuestion || GameManager.Instance.IsGameEnded)
+            return;
+
+        hasSubmittedCurrentQuestion = true;
+        GameManager.Instance.onObstacleHit();
+        if (Hud != null) Hud.ShowFeedback(wrongMessage, false);
+
+        ClearBlockedLane();
+        foreach (var gate in gates)
+            if (gate != null) gate.gameObject.SetActive(false);
+
+        if (GameManager.Instance.IsGameEnded)
+        {
+            finished = true;
+            if (Hud != null) Hud.HideQuestion();
+        }
+        else
+        {
+            RandomQuestionManager.Instance.QuestionFinished();
+        }
+    }
     private void ClearBlockedLane()
     {
         if (blocker != null)
