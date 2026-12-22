@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class GateQuestionManager : MonoBehaviour
 {
@@ -12,7 +11,7 @@ public class GateQuestionManager : MonoBehaviour
     [Tooltip("Drag your Battambang-Regular.ttf font here.")]
     public Font khmerSourceFont;
 
-    [Tooltip("Optional TextMeshPro Khmer font asset.")]
+    [Tooltip("Optional TextMeshPro Khmer font asset (used for the gate letters).")]
     public TMP_FontAsset khmerFont;
 
     [Header("Gates (Exactly 3)")]
@@ -25,10 +24,14 @@ public class GateQuestionManager : MonoBehaviour
     public bool respawnAhead = true;
     public float aheadDistance = 25f;
 
+    [Header("True / False")]
+    [Tooltip("Colour of the cube that blocks the unused lane in true / false questions.")]
+    public Color blockerColor = new Color(0.75f, 0.2f, 0.2f, 1f);
+    public float blockerHeight = 2f;
+
     [Header("Messages")]
     public string correctMessage = "ត្រឹមត្រូវ!";
     public string wrongMessage = "ខុសហើយ!";
-    public string scoreLabel = "ពិន្ទុ: ";
 
     [Header("Progress")]
     public int score;
@@ -37,17 +40,14 @@ public class GateQuestionManager : MonoBehaviour
     public GateQuestion Current { get; private set; }
 
     private readonly List<int> deck = new List<int>();
+    private readonly List<int> trueFalseDeck = new List<int>();
+
+    private PlayerController playerController;
+    private GameObject blocker;
 
     private Transform player;
     private Renderer road;
-
-    private string feedback = "";
-    private float feedbackUntil;
-
-    private GameObject hudRoot;
-    private TextMeshProUGUI questionText;
-    private TextMeshProUGUI infoText;
-    private string lastInfo;
+    private float[] laneX;
 
     private bool finished;
     private bool hasSubmittedCurrentQuestion;
@@ -65,8 +65,6 @@ public class GateQuestionManager : MonoBehaviour
         CreateGates();
         AlignToLanes();
 
-        BuildHud();
-
         // Hide gates until RandomQuestionManager selects multiple choice.
         foreach (var gate in gates)
         {
@@ -75,32 +73,13 @@ public class GateQuestionManager : MonoBehaviour
         }
     }
 
-    private void Update()
-    {
-        if (infoText == null) return;
-
-        string info = "";
-
-        if (GameManager.Instance == null)
-            info = scoreLabel + score;
-
-        if (Time.time < feedbackUntil)
-            info += (info.Length > 0 ? "    " : "") + feedback;
-
-        if (info == lastInfo) return;
-
-        lastInfo = info;
-        infoText.text = info;
-    }
-
     private void OnDestroy()
     {
         if (Instance == this)
             Instance = null;
-
-        if (hudRoot != null)
-            Destroy(hudRoot);
     }
+
+    private static GameHud Hud => GameHud.Create();
 
     private void FindPlayer()
     {
@@ -108,8 +87,10 @@ public class GateQuestionManager : MonoBehaviour
 
         if (pc != null)
         {
+            playerController = pc;
             player = pc.transform;
             road = pc.road;
+            laneX = pc.LaneX;
             return;
         }
 
@@ -121,22 +102,13 @@ public class GateQuestionManager : MonoBehaviour
 
     private void ResolveFont()
     {
-        if (khmerFont == null && khmerSourceFont != null)
-            khmerFont = TMP_FontAsset.CreateFontAsset(khmerSourceFont);
-
-        if (khmerFont == null &&
-            GameManager.Instance != null &&
-            GameManager.Instance.scoreText != null)
-        {
-            khmerFont = GameManager.Instance.scoreText.font;
-        }
+        // Static SDF assets (or LiberationSans) have no Khmer glyphs and
+        // render boxes; use the shared dynamic Khmer font instead.
+        if (!KhmerFont.HasKhmer(khmerFont))
+            khmerFont = KhmerFont.Get(khmerSourceFont);
 
         if (khmerFont == null)
-        {
-            Debug.LogWarning(
-                "GateQuestionManager: No Khmer font assigned.",
-                this);
-        }
+            Debug.LogWarning("GateQuestionManager: No Khmer font found.", this);
     }
 
     [ContextMenu("Create Gates")]
@@ -171,8 +143,12 @@ public class GateQuestionManager : MonoBehaviour
 
             gates[i].index = i;
 
-            gates[i].transform.localPosition =
-                new Vector3((i - 1) * gateSpacing, 0f, 0f);
+            // Put each gate exactly on the player's lane X position.
+            float x = HasLanes()
+                ? laneX[i] - transform.position.x
+                : (i - 1) * gateSpacing;
+
+            gates[i].transform.localPosition = new Vector3(x, 0f, 0f);
 
             gates[i].Build(gateSize);
         }
@@ -180,20 +156,43 @@ public class GateQuestionManager : MonoBehaviour
 
     private void AlignToLanes()
     {
-        if (!alignToPlayerLanes || road == null) return;
-
-        float lane = road.bounds.size.x / 3f;
-
-        gateSpacing = lane;
-        gateSize.x = lane * 0.92f;
+        if (!alignToPlayerLanes) return;
 
         Vector3 position = transform.position;
-        position.x = road.bounds.center.x;
+
+        if (HasLanes())
+        {
+            // Use the same lane positions the player moves between.
+            float lane = Mathf.Min(
+                Mathf.Abs(laneX[1] - laneX[0]),
+                Mathf.Abs(laneX[2] - laneX[1]));
+
+            gateSpacing = lane;
+            gateSize.x = lane * 0.92f;
+            position.x = laneX[1];
+        }
+        else if (road != null)
+        {
+            float lane = road.bounds.size.x / 3f;
+
+            gateSpacing = lane;
+            gateSize.x = lane * 0.92f;
+            position.x = road.bounds.center.x;
+        }
+        else
+        {
+            return;
+        }
 
         transform.position = position;
         transform.rotation = Quaternion.identity;
 
         LayoutGates();
+    }
+
+    private bool HasLanes()
+    {
+        return alignToPlayerLanes && laneX != null && laneX.Length >= 3;
     }
 
     private void MoveAhead()
@@ -220,6 +219,7 @@ public class GateQuestionManager : MonoBehaviour
 
         hasSubmittedCurrentQuestion = false;
 
+        ClearBlockedLane();
         NextQuestion();
 
         // Move the gates in front of the player.
@@ -230,6 +230,147 @@ public class GateQuestionManager : MonoBehaviour
             if (gate != null)
                 gate.gameObject.SetActive(true);
         }
+    }
+
+    // Called by RandomQuestionManager when true / false is selected.
+    // Shows the statement in the same panel, puts "True" and "False" on two
+    // lanes and blocks the third lane with a cube the player cannot enter.
+    public void ShowTrueFalseQuestion()
+    {
+        if (finished) return;
+
+        if (GameManager.Instance != null &&
+            GameManager.Instance.IsGameEnded)
+            return;
+
+        var entry = NextTrueFalseEntry();
+
+        if (entry == null)
+        {
+            Debug.LogError("GateQuestionManager: No true / false questions available.");
+            return;
+        }
+
+        hasSubmittedCurrentQuestion = false;
+
+        int blockedLane = PickBlockedLane();
+
+        // The two open lanes, left to right.
+        var open = new List<int>();
+        for (int i = 0; i < 3; i++)
+            if (i != blockedLane) open.Add(i);
+
+        // Randomly decide which open lane is "True".
+        bool trueOnLeft = Random.Range(0, 2) == 0;
+        int trueLane = trueOnLeft ? open[0] : open[1];
+        int falseLane = trueOnLeft ? open[1] : open[0];
+
+        Current = new GateQuestion
+        {
+            text = entry.statement,
+            answers = new string[3],
+            correctIndex = entry.isTrue ? trueLane : falseLane
+        };
+        Current.answers[trueLane] = KhmerTrueFalseBank.TrueLabel;
+        Current.answers[falseLane] = KhmerTrueFalseBank.FalseLabel;
+        Current.answers[blockedLane] = "";
+
+        questionsAsked++;
+
+        // The two open gates are lettered ក and ខ from left to right.
+        var letters = new string[3];
+        letters[open[0]] = MathAnswerGate.LetterFor(0);
+        letters[open[1]] = MathAnswerGate.LetterFor(1);
+        letters[blockedLane] = "";
+
+        if (Hud != null) Hud.ShowQuestion(Current.Text, letters, Current.answers);
+
+        MoveAhead();
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (gates[i] == null) continue;
+
+            bool isOpen = i != blockedLane;
+            gates[i].gameObject.SetActive(isOpen);
+
+            if (isOpen)
+                gates[i].SetAnswer(Current.answers[i], khmerFont, letters[i]);
+        }
+
+        ShowBlocker(blockedLane);
+
+        if (playerController != null)
+            playerController.BlockedLane = blockedLane;
+    }
+
+    // Always block an outside lane so both answers can still be reached.
+    private int PickBlockedLane()
+    {
+        int lane = playerController != null ? playerController.Lane : 1;
+
+        if (lane == 0) return 2;
+        if (lane == 2) return 0;
+
+        return Random.Range(0, 2) == 0 ? 0 : 2;
+    }
+
+    private void ShowBlocker(int lane)
+    {
+        if (blocker == null)
+        {
+            blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            blocker.name = "LaneBlocker";
+            blocker.transform.SetParent(transform, false);
+
+            // The player is blocked by the lane rule, so no physics is needed.
+            Destroy(blocker.GetComponent<Collider>());
+
+            blocker.GetComponent<Renderer>().material.color = blockerColor;
+        }
+
+        float x = gates[lane] != null
+            ? gates[lane].transform.localPosition.x
+            : (lane - 1) * gateSpacing;
+
+        blocker.transform.localPosition = new Vector3(x, blockerHeight * 0.5f, 0f);
+        blocker.transform.localScale = new Vector3(gateSize.x, blockerHeight, gateSize.x * 0.6f);
+        blocker.SetActive(true);
+    }
+
+    private void ClearBlockedLane()
+    {
+        if (blocker != null)
+            blocker.SetActive(false);
+
+        if (playerController != null)
+            playerController.BlockedLane = -1;
+    }
+
+    private KhmerTrueFalseBank.Entry NextTrueFalseEntry()
+    {
+        var all = KhmerTrueFalseBank.All;
+
+        if (all == null || all.Length == 0)
+            return null;
+
+        // Shuffle the deck when all statements have been used.
+        if (trueFalseDeck.Count == 0)
+        {
+            for (int i = 0; i < all.Length; i++)
+                trueFalseDeck.Add(i);
+
+            for (int i = trueFalseDeck.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (trueFalseDeck[i], trueFalseDeck[j]) = (trueFalseDeck[j], trueFalseDeck[i]);
+            }
+        }
+
+        int pick = trueFalseDeck[trueFalseDeck.Count - 1];
+        trueFalseDeck.RemoveAt(trueFalseDeck.Count - 1);
+
+        return all[pick];
     }
 
     private void NextQuestion()
@@ -244,13 +385,16 @@ public class GateQuestionManager : MonoBehaviour
 
         questionsAsked++;
 
-        if (questionText != null)
-            questionText.text = Current.Text;
+        var letters = new string[3];
+        for (int i = 0; i < 3; i++)
+            letters[i] = MathAnswerGate.LetterFor(i);
+
+        if (Hud != null) Hud.ShowQuestion(Current.Text, letters, Current.answers);
 
         for (int i = 0; i < 3; i++)
         {
             if (gates[i] != null)
-                gates[i].SetAnswer(Current.answers[i], khmerFont);
+                gates[i].SetAnswer(Current.answers[i], khmerFont, letters[i]);
         }
     }
 
@@ -311,8 +455,9 @@ public class GateQuestionManager : MonoBehaviour
             score++;
         }
 
-        feedback = correct ? correctMessage : wrongMessage;
-        feedbackUntil = Time.time + 1.5f;
+        if (Hud != null) Hud.ShowFeedback(correct ? correctMessage : wrongMessage, correct);
+
+        ClearBlockedLane();
 
         if (GameManager.Instance != null &&
             GameManager.Instance.IsGameEnded)
@@ -325,8 +470,7 @@ public class GateQuestionManager : MonoBehaviour
                     g.gameObject.SetActive(false);
             }
 
-            if (hudRoot != null)
-                hudRoot.SetActive(false);
+            if (Hud != null) Hud.HideQuestion();
 
             return;
         }
@@ -348,89 +492,5 @@ public class GateQuestionManager : MonoBehaviour
                 "RandomQuestionManager is missing from the scene.",
                 this);
         }
-    }
-
-    private void BuildHud()
-    {
-        hudRoot = new GameObject("GateQuizCanvas");
-
-        var canvas = hudRoot.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 50;
-
-        var scaler = hudRoot.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        var panel = new GameObject(
-            "Panel",
-            typeof(RectTransform),
-            typeof(Image));
-
-        panel.transform.SetParent(hudRoot.transform, false);
-
-        var panelRect = (RectTransform)panel.transform;
-
-        panelRect.anchorMin = new Vector2(0.5f, 1f);
-        panelRect.anchorMax = new Vector2(0.5f, 1f);
-        panelRect.pivot = new Vector2(0.5f, 1f);
-        panelRect.anchoredPosition = new Vector2(0f, -120f);
-        panelRect.sizeDelta = new Vector2(1300f, 200f);
-
-        panel.GetComponent<Image>().color =
-            new Color(0f, 0f, 0f, 0.6f);
-
-        questionText = MakeHudText(
-            "Question",
-            panel.transform,
-            new Vector2(0f, 0.3f),
-            new Vector2(1f, 1f),
-            64f,
-            24f);
-
-        infoText = MakeHudText(
-            "Info",
-            panel.transform,
-            new Vector2(0f, 0f),
-            new Vector2(1f, 0.3f),
-            40f,
-            16f);
-    }
-
-    private TextMeshProUGUI MakeHudText(
-        string objName,
-        Transform parent,
-        Vector2 anchorMin,
-        Vector2 anchorMax,
-        float maxSize,
-        float minSize)
-    {
-        var go = new GameObject(objName, typeof(RectTransform));
-
-        go.transform.SetParent(parent, false);
-
-        var rect = (RectTransform)go.transform;
-
-        rect.anchorMin = anchorMin;
-        rect.anchorMax = anchorMax;
-        rect.offsetMin = new Vector2(20f, 8f);
-        rect.offsetMax = new Vector2(-20f, -8f);
-
-        var tmp = go.AddComponent<TextMeshProUGUI>();
-
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = Color.white;
-        tmp.enableAutoSizing = true;
-        tmp.fontSizeMax = maxSize;
-        tmp.fontSizeMin = minSize;
-        tmp.raycastTarget = false;
-
-        if (khmerFont != null)
-            tmp.font = khmerFont;
-
-        tmp.text = "";
-
-        return tmp;
     }
 }

@@ -1,0 +1,39 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="GameHud.uss" />
+    <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+
+        <!-- Top-left: score -->
+        <ui:VisualElement name="score-card" class="card score-card" picking-mode="Ignore">
+            <ui:Label text="ពិន្ទុ" class="card-title" picking-mode="Ignore" />
+            <ui:Label name="score-value" text="០" class="score-value" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Top-centre: question, answer list and feedback.
+             The texts below are previews; the game replaces them. -->
+        <ui:VisualElement name="question-card" class="card question-card" picking-mode="Ignore">
+            <ui:Label name="question-text" text="ទន្លេអ្វីវែងជាងគេដែលហូរកាត់កម្ពុជា?" class="question-text" picking-mode="Ignore" />
+            <ui:Label name="answers-text" text="ក. ទន្លេមេគង្គ      ខ. ទន្លេសាប      គ. ទន្លេបាសាក់" class="answers-text" picking-mode="Ignore" />
+            <ui:Label name="feedback-text" text="ត្រឹមត្រូវ!" class="feedback-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Top-right: progress and lives -->
+        <ui:VisualElement name="right-column" class="right-column" picking-mode="Ignore">
+            <ui:VisualElement name="progress-card" class="card progress-card" picking-mode="Ignore">
+                <ui:Label text="ចម្លើយត្រូវ" class="card-title card-title--small" picking-mode="Ignore" />
+                <ui:Label name="progress-value" text="០ / ១៥" class="progress-value" picking-mode="Ignore" />
+                <ui:VisualElement name="progress-bar" class="progress-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="progress-fill" class="progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="lives-card" class="card lives-card" picking-mode="Ignore">
+                <ui:VisualElement name="hearts" class="hearts" picking-mode="Ignore">
+                    <ui:VisualElement class="heart" picking-mode="Ignore" />
+                    <ui:VisualElement class="heart" picking-mode="Ignore" />
+                    <ui:VisualElement class="heart" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

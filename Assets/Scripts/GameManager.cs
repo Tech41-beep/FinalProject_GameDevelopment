@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -9,8 +10,11 @@ public class GameManager : MonoBehaviour
 
     [Header("Player")]
     public PlayerController player;
-    public float startDelay = 3f;   // idle time before running
+    public float startDelay = 3f;
     public float resultDelay = 2f;
+
+    [Tooltip("When hearts reach 0, restart the game (score, hearts and questions) instead of stopping.")]
+    public bool restartOnGameOver = true;
 
     [Header("Game Rules")]
     public int lives = 3;
@@ -21,15 +25,18 @@ public class GameManager : MonoBehaviour
     public TMP_Text livesText;
     public TMP_Text difficultyText;
 
+    [Tooltip("Build the new runtime HUD (score, progress, hearts) and hide the old text fields.")]
+    public bool useNewHud = true;
+
     [Header("Result Panels")]
     public GameObject winPanel;
     public GameObject gameOverPanel;
     public TMP_Text winScoreText;
     public TMP_Text overScoreText;
     public TMP_Text bestScoreText;
-  
 
     private int score = 0;
+    private int maxLives;
     private bool gameEnded = false;
 
     public bool IsGameEnded => gameEnded;
@@ -46,12 +53,15 @@ public class GameManager : MonoBehaviour
 
         Instance = this;
         Time.timeScale = 1f;
+
+        Debug.Log("GameManager: Awake completed.");
     }
 
     private void Start()
     {
         score = 0;
         lives = Mathf.Max(1, lives);
+        maxLives = lives;
 
         gameEnded = false;
 
@@ -61,21 +71,61 @@ public class GameManager : MonoBehaviour
         if (gameOverPanel != null)
             gameOverPanel.SetActive(false);
 
+        if (useNewHud)
+        {
+            GameHud.Create();
+
+            // The new HUD replaces the old score / lives labels.
+            if (scoreText != null) scoreText.gameObject.SetActive(false);
+            if (livesText != null) livesText.gameObject.SetActive(false);
+            if (difficultyText != null) difficultyText.gameObject.SetActive(false);
+        }
+
         UpdateUI();
+
         StartCoroutine(BeginGame());
     }
+
     private IEnumerator BeginGame()
     {
+        Debug.Log("GameManager: Waiting to start...");
+
         yield return new WaitForSeconds(startDelay);
 
+        Debug.Log("GameManager: Starting player.");
+
         if (player != null)
+        {
             player.StartRun();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "GameManager: Player reference is missing!"
+            );
+        }
+
+        Debug.Log(
+            "GameManager: RandomQuestionManager Instance = " +
+            (RandomQuestionManager.Instance == null
+                ? "NULL"
+                : "FOUND")
+        );
 
         if (RandomQuestionManager.Instance != null)
+        {
+            Debug.Log("GameManager: Starting random questions.");
+
             RandomQuestionManager.Instance.StartRandomQuestions();
+        }
         else
-            Debug.LogError("RandomQuestionManager is missing from the scene!");
+        {
+            Debug.LogError(
+                "GameManager: RandomQuestionManager Instance is NULL!"
+            );
+        }
     }
+
     // Convert English numbers into Khmer numerals
     public static string ToKhmer(int number)
     {
@@ -124,12 +174,14 @@ public class GameManager : MonoBehaviour
     public void onObstacleHit()
     {
         if (gameEnded) return;
+
         LoseLife();
     }
 
     private void LoseLife()
     {
         lives--;
+
         if (lives <= 0)
         {
             lives = 0;
@@ -148,6 +200,9 @@ public class GameManager : MonoBehaviour
 
     private void UpdateUI()
     {
+        if (GameHud.Instance != null)
+            GameHud.Instance.Refresh(score, targetScore, lives, maxLives);
+
         if (scoreText != null)
             scoreText.text = "Score: " + ToKhmer(score);
 
@@ -161,18 +216,26 @@ public class GameManager : MonoBehaviour
     private void Win()
     {
         gameEnded = true;
+
         SaveBest();
         UpdateUI();
-        player.Win();
+
+        if (player != null)
+            player.Win();
+
         StartCoroutine(ShowResult(true));
     }
 
     private void GameOver()
     {
         gameEnded = true;
+
         SaveBest();
         UpdateUI();
-        player.Lose();
+
+        if (player != null)
+            player.Lose();
+
         StartCoroutine(ShowResult(false));
     }
 
@@ -180,10 +243,18 @@ public class GameManager : MonoBehaviour
     {
         yield return new WaitForSeconds(resultDelay);
 
+        // No hearts left: start again from the first question.
+        if (!won && restartOnGameOver)
+        {
+            Retry();
+            yield break;
+        }
+
         if (won)
         {
             if (winScoreText != null)
                 winScoreText.text = "Score: " + ToKhmer(score);
+
             if (winPanel != null)
                 winPanel.SetActive(true);
         }
@@ -191,13 +262,19 @@ public class GameManager : MonoBehaviour
         {
             if (overScoreText != null)
                 overScoreText.text = "Score: " + ToKhmer(score);
+
             if (bestScoreText != null)
-                bestScoreText.text = "Best: " + ToKhmer(PlayerPrefs.GetInt("BestScore", 0));
+            {
+                bestScoreText.text =
+                    "Best: " +
+                    ToKhmer(PlayerPrefs.GetInt("BestScore", 0));
+            }
+
             if (gameOverPanel != null)
                 gameOverPanel.SetActive(true);
         }
 
-        Time.timeScale = 0f; 
+        Time.timeScale = 0f;
     }
 
     private void SaveBest()
@@ -225,8 +302,7 @@ public class GameManager : MonoBehaviour
     public void Menu()
     {
         Time.timeScale = 1f;
+
         SceneManager.LoadScene("MainMenuScene");
     }
-
-  
 }

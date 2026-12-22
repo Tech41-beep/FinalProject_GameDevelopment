@@ -3,7 +3,15 @@ using UnityEngine;
 
 public class MathAnswerGate : MonoBehaviour
 {
-    static readonly string[] Letters = { "ក", "ខ", "គ" };
+    // Gate letters. Only the letter is drawn on the gate (single Khmer
+    // consonants render correctly in TextMeshPro); the full answers are
+    // listed in the question panel, which shapes Khmer properly.
+    public static readonly string[] Letters = { "ក", "ខ", "គ" };
+
+    public static string LetterFor(int i)
+    {
+        return i >= 0 && i < Letters.Length ? Letters[i] : "";
+    }
 
     [Tooltip("Position of this gate: 0, 1 or 2. Matches the answer shown here.")]
     public int index;
@@ -113,7 +121,8 @@ public class MathAnswerGate : MonoBehaviour
     }
 
     // The GateQuestionManager calls this to give the gate its answer (and the Khmer font).
-    public void SetAnswer(string answer, TMP_FontAsset font)
+    // The gate shows only "letter" (e.g. "ក"); the answer text is kept in Value.
+    public void SetAnswer(string answer, TMP_FontAsset font, string letter)
     {
         EnsureLabels();
         if (font != null)
@@ -121,8 +130,7 @@ public class MathAnswerGate : MonoBehaviour
                 if (labels[i] != null) labels[i].font = font;
 
         Value = answer;
-        string letter = (index >= 0 && index < Letters.Length) ? Letters[index] + ". " : "";
-        SetText(letter + answer);
+        SetText(letter);
     }
 
     void SetText(string text)

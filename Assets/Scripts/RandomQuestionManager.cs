@@ -7,7 +7,6 @@ public class RandomQuestionManager : MonoBehaviour
 
     [Header("Question Managers")]
     [SerializeField] private GateQuestionManager multipleChoiceManager;
-    [SerializeField] private QuestionManager trueFalseManager;
 
     private bool isSelectingQuestion;
 
@@ -37,10 +36,13 @@ public class RandomQuestionManager : MonoBehaviour
             GameManager.Instance.IsGameEnded)
             return;
 
-        if (multipleChoiceManager == null || trueFalseManager == null)
+        if (multipleChoiceManager == null)
+            multipleChoiceManager = GateQuestionManager.Instance;
+
+        if (multipleChoiceManager == null)
         {
             Debug.LogError(
-                "RandomQuestionManager: Assign both question managers in the Inspector!",
+                "RandomQuestionManager: Assign the GateQuestionManager in the Inspector!",
                 this);
             return;
         }
@@ -56,8 +58,10 @@ public class RandomQuestionManager : MonoBehaviour
         }
         else
         {
+            // True / false is shown on the road like multiple choice:
+            // two answer gates and one lane blocked by a cube.
             Debug.Log("Selected: True / False");
-            trueFalseManager.ShowNextQuestion();
+            multipleChoiceManager.ShowTrueFalseQuestion();
         }
     }
 
