@@ -37,9 +37,21 @@ public class WinFireworks : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoRun()
     {
-        Scene scene = SceneManager.GetActiveScene();
+        // This method runs only once, when the app starts. So also listen for every later scene change.
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Spawn(SceneManager.GetActiveScene());
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        Spawn(scene);
+    }
+
+    private static void Spawn(Scene scene)
+    {
         bool isWinScene = scene.name == "WinScene";
-        bool isGame = !isWinScene && Object.FindFirstObjectByType<GameManager>() != null;
+        bool isGame = scene.name == "GameScene";
 
         if (!isWinScene && !isGame) return;
         if (Object.FindFirstObjectByType<WinFireworks>() != null) return;
