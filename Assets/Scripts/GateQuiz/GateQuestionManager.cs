@@ -344,6 +344,7 @@ public class GateQuestionManager : MonoBehaviour
             return;
 
         hasSubmittedCurrentQuestion = true;
+        AudioManager.PlaySound("hit");
         GameManager.Instance.onObstacleHit();
         if (Hud != null) Hud.ShowFeedback(wrongMessage, false);
 
@@ -468,6 +469,7 @@ public class GateQuestionManager : MonoBehaviour
         hasSubmittedCurrentQuestion = true;
 
         bool correct = Current.IsCorrect(gate.index);
+        AudioManager.PlaySound(correct ? "correct" : "wrong");
 
         if (GameManager.Instance != null)
         {

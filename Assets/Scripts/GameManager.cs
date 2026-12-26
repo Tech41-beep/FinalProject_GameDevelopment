@@ -217,6 +217,7 @@ public class GameManager : MonoBehaviour
     private void Win()
     {
         gameEnded = true;
+        AudioManager.PlaySound("win"); 
 
         SaveBest();
         UpdateUI();
@@ -230,6 +231,7 @@ public class GameManager : MonoBehaviour
     private void GameOver()
     {
         gameEnded = true;
+        AudioManager.PlaySound("lose"); 
 
         SaveBest();
         UpdateUI();
