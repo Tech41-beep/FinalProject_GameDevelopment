@@ -19,6 +19,7 @@ public class GameManager : MonoBehaviour
     [Header("Game Rules")]
     public int lives = 3;
     public int targetScore = 15;
+    public const int PointsPerAnswer = 10;
 
     [Header("Game UI")]
     public TMP_Text scoreText;
