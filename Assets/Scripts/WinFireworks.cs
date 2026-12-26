@@ -16,6 +16,8 @@ public class WinFireworks : MonoBehaviour
     [SerializeField] private int rocketsPerLaunch = 2;
     [Tooltip("Makes every spark bigger or smaller.")]
     [SerializeField] private float sparkScale = 1.8f;
+    [Tooltip("Firework sound volume. 0 is silent.")]
+    [SerializeField, Range(0f, 1f)] private float volume = 0.7f;
 
     private static readonly Color[] Palette =
     {
@@ -28,6 +30,9 @@ public class WinFireworks : MonoBehaviour
     private bool celebrating;
     private Camera cam;
     private Material material;
+    private AudioSource audioSource;
+    private AudioClip boom;
+    private float nextBoomTime;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoRun()
@@ -56,6 +61,11 @@ public class WinFireworks : MonoBehaviour
         }
 
         material = MakeMaterial();
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        audioSource.spatialBlend = 0f; // same loudness everywhere
+        audioSource.ignoreListenerPause = true;
+        boom = MakeBoom();
 
         if (!watchGame)
         {
@@ -156,6 +166,7 @@ public class WinFireworks : MonoBehaviour
 
         rocket.transform.position = to;
         rocket.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        PlayBoom();
 
         // Burst of colored sparks.
         Burst(to, color, 180, 4f, 11f, 1.3f, 2.1f, 0.14f, 0.32f, 0.35f);
@@ -231,6 +242,39 @@ public class WinFireworks : MonoBehaviour
         renderer.sortingOrder = 100;
 
         return ps;
+    }
+
+    // Skip a boom if one just played, so many rockets do not turn into noise.
+    private void PlayBoom()
+    {
+        if (Time.unscaledTime < nextBoomTime) return;
+        nextBoomTime = Time.unscaledTime + 0.18f;
+        audioSource.PlayOneShot(boom, volume * Random.Range(0.7f, 1f));
+    }
+
+    // A deep thump followed by crackles, built from noise in memory.
+    private static AudioClip MakeBoom()
+    {
+        const int rate = 44100;
+        var samples = new float[(int)(rate * 1.2f)];
+        var random = new System.Random(7);
+        float low = 0f;
+        float crackle = 0f;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float t = (float)i / rate;
+            float noise = (float)random.NextDouble() * 2f - 1f;
+            low += (noise - low) * 0.06f; // keep only the low part of the noise
+            float thump = low * 3f * Mathf.Exp(-t * 6f);
+            if (t > 0.15f && random.NextDouble() < 0.0015 * Mathf.Exp(-(t - 0.15f) * 2f)) crackle = 0.6f;
+            crackle *= 0.985f;
+            float fadeOut = Mathf.Clamp01((1.2f - t) * 5f);
+            samples[i] = Mathf.Clamp(thump + noise * crackle, -1f, 1f) * fadeOut;
+        }
+
+        var clip = AudioClip.Create("Boom", samples.Length, 1, rate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     // A soft round dot, drawn in memory, on a shader that works in every render pipeline.
