@@ -8,7 +8,6 @@ public static class KhmerTrueFalseBank
     {
         public string statement;
         public bool isTrue;
-
         public Entry(string statement, bool isTrue)
         {
             this.statement = statement;

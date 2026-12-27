@@ -2,6 +2,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
 
+// TextMeshPro cannot shape Khmer (vowels before consonants, subscript
+// consonants). This component lays the text out with UI Toolkit's Advanced
+
+// Works with Screen Space - Overlay canvases. The text appears in Play mode.
+// Needs Project Settings > UI Toolkit > Enable Advanced Text Generator
+
 [DisallowMultipleComponent]
 [RequireComponent(typeof(RectTransform))]
 public class KhmerText : MonoBehaviour
@@ -156,6 +162,8 @@ public class KhmerText : MonoBehaviour
         Vector2 screenTopLeft = RectTransformUtility.WorldToScreenPoint(cam, corners[1]);
         Vector2 screenBottomRight = RectTransformUtility.WorldToScreenPoint(cam, corners[3]);
 
+    
+        // using the panel's own size so it matches whatever view draws it.
         Rect panelRect = label.panel.visualTree.layout;
         Vector2 topLeft, bottomRight;
         if (panelRect.width > 0f && panelRect.height > 0f &&
