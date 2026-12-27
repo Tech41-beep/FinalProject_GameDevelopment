@@ -1,5 +1,4 @@
-// One question with three text answers (one per gate) and the index of the correct one.
-// Works for addition questions and for the Khmer question bank.
+
 [System.Serializable]
 public class GateQuestion
 {

@@ -2,10 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Fireworks when the player wins. No assets and no scene editing: everything is made in code.
-//   GameScene: starts the moment the game is won (before WinScene opens).
-//   WinScene:  fireworks all the time behind and above the Win screen.
-// Each firework is a rocket that rises with a spark trail, then bursts into colored sparks and glitter.
 public class WinFireworks : MonoBehaviour
 {
     [Tooltip("How far in front of the camera the fireworks burst, in meters.")]

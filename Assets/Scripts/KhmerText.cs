@@ -3,18 +3,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
 
-// A text component for Canvas UI that draws Khmer correctly.
-//
 // TextMeshPro cannot shape Khmer (vowels before consonants, subscript
 // consonants). This component lays the text out with UI Toolkit's Advanced
-// Text Generator instead, and draws it exactly over this object's rectangle.
-// Use it like a normal text object: move and resize it in the Scene view, and
-// set the text, size and colour in the Inspector. Hiding the object (or a
-// parent) hides the text.
-//
+
 // Works with Screen Space - Overlay canvases. The text appears in Play mode.
 // Needs Project Settings > UI Toolkit > Enable Advanced Text Generator
-// (Tools > Khmer Quiz > Set Up Game Scene turns it on).
+
 [DisallowMultipleComponent]
 [RequireComponent(typeof(RectTransform))]
 public class KhmerText : MonoBehaviour
@@ -143,7 +137,7 @@ public class KhmerText : MonoBehaviour
         var rt = (RectTransform)transform;
         rt.GetWorldCorners(corners); // overlay canvas: world = screen pixels
 
-        // Screen pixels (origin bottom-left) -> panel units (origin top-left),
+    
         // using the panel's own size so it matches whatever view draws it.
         Rect panelRect = label.panel.visualTree.layout;
         Vector2 topLeft, bottomRight;
@@ -172,8 +166,7 @@ public class KhmerText : MonoBehaviour
         label.style.width = width;
         label.style.height = height;
 
-        // Canvas units -> panel units (includes Canvas scaling and any
-        // scale animation on this object).
+       
         float unitsToPanel = rt.rect.height > 0f ? height / rt.rect.height : 1f;
         label.style.fontSize = fontSize * unitsToPanel;
     }

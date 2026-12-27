@@ -107,7 +107,7 @@ public class GameHud : MonoBehaviour
     // ---------- called by GateQuestionManager ----------
 
     // Shows a question and its answer list, e.g. "ក. ... ខ. ... គ. ...".
-    // letters[i] is the letter on gate i; empty answers (a blocked lane) are skipped.
+
     public void ShowQuestion(string question, string[] letters, string[] answers)
     {
         if (questionPanel != null) questionPanel.SetActive(true);

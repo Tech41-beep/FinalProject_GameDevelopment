@@ -3,9 +3,7 @@ using UnityEngine;
 
 public class MathAnswerGate : MonoBehaviour
 {
-    // Gate letters. Only the letter is drawn on the gate (single Khmer
-    // consonants render correctly in TextMeshPro); the full answers are
-    // listed in the question panel, which shapes Khmer properly.
+
     public static readonly string[] Letters = { "ក", "ខ", "គ" };
 
     public static string LetterFor(int i)
