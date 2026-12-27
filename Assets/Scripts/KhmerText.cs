@@ -19,6 +19,8 @@ public class KhmerText : MonoBehaviour
     [SerializeField] private Color color = Color.white;
     [SerializeField] private TextAnchor alignment = TextAnchor.MiddleCenter;
     [SerializeField] private bool wrap = true;
+    [Tooltip("Keep every space as typed (otherwise several spaces show as one).")]
+    [SerializeField] private bool keepSpaces = true;
     [Tooltip("Leave empty to use Resources/Fonts/Battambang-Regular.")]
     [SerializeField] private Font font;
 
@@ -139,7 +141,9 @@ public class KhmerText : MonoBehaviour
         label.text = text;
         label.style.color = color;
         label.style.unityTextAlign = alignment;
-        label.style.whiteSpace = wrap ? WhiteSpace.Normal : WhiteSpace.NoWrap;
+        label.style.whiteSpace = keepSpaces
+            ? (wrap ? WhiteSpace.PreWrap : WhiteSpace.Pre)
+            : (wrap ? WhiteSpace.Normal : WhiteSpace.NoWrap);
         if (font != null) label.style.unityFontDefinition = FontDefinition.FromFont(font);
     }
 

@@ -16,6 +16,8 @@ public class GateQuestionManager : MonoBehaviour
     public MathAnswerGate[] gates = new MathAnswerGate[3];
     public float gateSpacing = 3.33f;
     public Vector3 gateSize = new Vector3(3f, 3.5f, 0.4f);
+    [Tooltip("Gate width as a share of the lane width. Lower = bigger gap between gates.")]
+    [Range(0.5f, 1f)] public float gateWidthPercent = 0.75f;
 
     [Header("Player")]
     public bool alignToPlayerLanes = true;
@@ -157,13 +159,13 @@ public class GateQuestionManager : MonoBehaviour
                 Mathf.Abs(laneX[1] - laneX[0]),
                 Mathf.Abs(laneX[2] - laneX[1]));
 
-            gateSize.x = gateSpacing * 0.92f;
+            gateSize.x = gateSpacing * gateWidthPercent;
             position.x = laneX[1];
         }
         else if (road != null)
         {
             gateSpacing = road.bounds.size.x / 3f;
-            gateSize.x = gateSpacing * 0.92f;
+            gateSize.x = gateSpacing * gateWidthPercent;
             position.x = road.bounds.center.x;
         }
         else return;

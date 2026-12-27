@@ -15,6 +15,8 @@ public class GameHud : MonoBehaviour
     public GameObject questionPanel;
     public KhmerText questionText;
     public KhmerText answersText;
+    [Tooltip("Space between answers on the answer line (ក. ...   ខ. ...), in spaces.")]
+    [Range(1, 30)] public int answerGap = 12;
     public KhmerText feedbackText;
     [Tooltip("Hide the question panel until the first question appears.")]
     public bool hideQuestionAtStart = true;
@@ -119,9 +121,12 @@ public class GameHud : MonoBehaviour
             for (int i = 0; i < answers.Length; i++)
             {
                 if (string.IsNullOrEmpty(answers[i])) continue;
-                if (line.Length > 0) line.Append("      ");
+                // Non-breaking spaces (\u00A0): the text drawer squeezes normal
+                // repeated spaces into one. The last normal space still lets a
+                // long line wrap between answers.
+                if (line.Length > 0) line.Append('\u00A0', Mathf.Max(0, answerGap - 1)).Append(' ');
                 string letter = letters != null && i < letters.Length ? letters[i] : "";
-                if (letter.Length > 0) line.Append(letter).Append(". ");
+                if (letter.Length > 0) line.Append(letter).Append(".\u00A0");
                 line.Append(answers[i]);
             }
         }
