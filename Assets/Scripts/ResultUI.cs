@@ -8,7 +8,10 @@ public class ResultUI : MonoBehaviour
 
     private void Start()
     {
-        finalScoreText.text = "Final Score: " + GameManager.LastCorrect * GameManager.PointsPerAnswer;
-        correctText.text = "Correct answers: " + GameManager.LastCorrect + " / " + GameManager.LastTarget;
+        if (finalScoreText != null)
+            finalScoreText.text = "Final Score: " + GameManager.LastCorrect * GameManager.PointsPerAnswer;
+
+        if (correctText != null)
+            correctText.text = "Correct answers: " + GameManager.LastCorrect + " / " + GameManager.LastTarget;
     }
 }
