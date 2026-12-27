@@ -18,4 +18,10 @@ public class MainMenu : MonoBehaviour
     {
         SceneManager.LoadScene("MainMenuScene");
     }
+
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+            Application.Quit();
+    }
 }
