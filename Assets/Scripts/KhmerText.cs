@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.UIElements;
@@ -56,9 +55,31 @@ public class KhmerText : MonoBehaviour
         }
     }
 
+    public Font Font
+    {
+        get => font;
+        set
+        {
+            font = value;
+            if (label != null && font != null)
+                label.style.unityFontDefinition = FontDefinition.FromFont(font);
+        }
+
+        
+    }
+
+    public TextAnchor Alignment
+    {
+        get => alignment;
+        set
+        {
+            alignment = value;
+            if (label != null) label.style.unityTextAlign = value;
+        }
+    }
+    
     private void OnEnable()
     {
-        // Older versions drew into a RawImage on this object; hide it.
         var raw = GetComponent<RawImage>();
         if (raw != null) raw.enabled = false;
 
@@ -67,8 +88,6 @@ public class KhmerText : MonoBehaviour
         TryAttach();
     }
 
-    // Adds this text's label to the shared panel. The panel may not be ready
-    // on the first frame, so this is retried every frame until it works.
     private void TryAttach()
     {
         if (label != null) return;
@@ -124,7 +143,6 @@ public class KhmerText : MonoBehaviour
         if (font != null) label.style.unityFontDefinition = FontDefinition.FromFont(font);
     }
 
-    // Puts the label over this object's rectangle on screen.
     private void UpdateLayout()
     {
         if (label == null || label.panel == null) return;
@@ -135,7 +153,14 @@ public class KhmerText : MonoBehaviour
         if (screen.width <= 0f || screen.height <= 0f) return;
 
         var rt = (RectTransform)transform;
-        rt.GetWorldCorners(corners); // overlay canvas: world = screen pixels
+        rt.GetWorldCorners(corners);
+
+        Camera cam = (canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            ? null
+            : canvas.rootCanvas.worldCamera;
+
+        Vector2 screenTopLeft = RectTransformUtility.WorldToScreenPoint(cam, corners[1]);
+        Vector2 screenBottomRight = RectTransformUtility.WorldToScreenPoint(cam, corners[3]);
 
     
         // using the panel's own size so it matches whatever view draws it.
@@ -146,15 +171,15 @@ public class KhmerText : MonoBehaviour
         {
             float sx = panelRect.width / screen.width;
             float sy = panelRect.height / screen.height;
-            topLeft = new Vector2(corners[1].x * sx, (screen.height - corners[1].y) * sy);
-            bottomRight = new Vector2(corners[3].x * sx, (screen.height - corners[3].y) * sy);
+            topLeft = new Vector2(screenTopLeft.x * sx, (screen.height - screenTopLeft.y) * sy);
+            bottomRight = new Vector2(screenBottomRight.x * sx, (screen.height - screenBottomRight.y) * sy);
         }
         else
         {
             topLeft = RuntimePanelUtils.ScreenToPanel(label.panel,
-                new Vector2(corners[1].x, screen.height - corners[1].y));
+                new Vector2(screenTopLeft.x, screen.height - screenTopLeft.y));
             bottomRight = RuntimePanelUtils.ScreenToPanel(label.panel,
-                new Vector2(corners[3].x, screen.height - corners[3].y));
+                new Vector2(screenBottomRight.x, screen.height - screenBottomRight.y));
         }
 
         float width = bottomRight.x - topLeft.x;
@@ -166,12 +191,10 @@ public class KhmerText : MonoBehaviour
         label.style.width = width;
         label.style.height = height;
 
-       
         float unitsToPanel = rt.rect.height > 0f ? height / rt.rect.height : 1f;
         label.style.fontSize = fontSize * unitsToPanel;
     }
 
-    // One full-screen UI Toolkit panel shared by every KhmerText.
     private static class SharedPanel
     {
         private const string HostName = "KhmerText Layer";
@@ -180,7 +203,6 @@ public class KhmerText : MonoBehaviour
         private static UIDocument document;
         public static int Users;
 
-        // Null until the panel is ready (usually the first frame).
         public static VisualElement Root
         {
             get
@@ -210,7 +232,6 @@ public class KhmerText : MonoBehaviour
 
         private static void Create()
         {
-            // Remove hidden panels made by an earlier version of this script.
             foreach (var old in Resources.FindObjectsOfTypeAll<UIDocument>())
                 if (old != null && old.gameObject.name == "KhmerText Panel (hidden)")
                     DestroySafe(old.gameObject);
@@ -222,8 +243,6 @@ public class KhmerText : MonoBehaviour
             settings.scale = 1f;
             settings.sortingOrder = 100;
 
-            // A normal object in the scene (UI Toolkit does not start panels
-            // on hidden objects). It is removed with the scene.
             host = new GameObject(HostName);
             document = host.AddComponent<UIDocument>();
             document.panelSettings = settings;

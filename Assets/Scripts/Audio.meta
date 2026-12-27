@@ -1,6 +1,10 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Scenes/LoseScene(V2).unity.meta
+guid: 23d096dbb1815f945818e962bd8db823
+========
 guid: 71c9b95434f52b84d922eaf9fff77f1f
 folderAsset: yes
+>>>>>>>> dcc1f3b79e7c0b810dd35cec366f039340b3c875:Assets/Scripts/Audio.meta
 DefaultImporter:
   externalObjects: {}
   userData: 
