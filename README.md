@@ -74,8 +74,8 @@ This project is developed by:
 - **Development Team:** 4 Members
 
 ## 🙏 Credits
-. 3D models and animations from Poly Pizza and Mixamo.
-. Music and sound effects: 
+3D models and animations from Poly Pizza and Mixamo.
+Music and sound effects: 
    - Background music: "Happy Music Loop" by SOULFULJAMTRACKS, from Pixabay, used under the Pixabay Content License.
    - Correct answer sound: "Game Bonus 02" by Universfield.
    - Wrong answer sound: "Wrong Buzzer" by freesound_community, from Pixabay.
