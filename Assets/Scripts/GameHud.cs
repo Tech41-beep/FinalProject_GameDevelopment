@@ -3,14 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// In-game HUD. The HUD is a Canvas in GameScene ("GameHUD") with these
-// objects, which you can move, resize and restyle in the Scene view:
-//   ScorePanel      - score
-//   QuestionPanel   - question, answer list and correct / wrong message
-//   QuestionRecord  - correct answers / target, with a progress bar
-//   Hearts          - one heart per life
-// This script only fills in the values. Khmer texts use KhmerText.
-// Tools > Khmer Quiz > Set Up Game Scene creates the objects.
+
 public class GameHud : MonoBehaviour
 {
     public static GameHud Instance { get; private set; }
@@ -88,7 +81,7 @@ public class GameHud : MonoBehaviour
         target = Mathf.Max(1, target);
         maxLives = Mathf.Max(1, maxLives);
 
-        if (scoreValue != null) scoreValue.Text = GameManager.ToKhmer(score);
+        if (scoreValue != null) scoreValue.Text = GameManager.ToKhmer(score * GameManager.PointsPerAnswer);
 
         if (recordValue != null)
             recordValue.Text = GameManager.ToKhmer(Mathf.Min(score, target)) + " / " +
@@ -114,7 +107,7 @@ public class GameHud : MonoBehaviour
     // ---------- called by GateQuestionManager ----------
 
     // Shows a question and its answer list, e.g. "ក. ... ខ. ... គ. ...".
-    // letters[i] is the letter on gate i; empty answers (a blocked lane) are skipped.
+
     public void ShowQuestion(string question, string[] letters, string[] answers)
     {
         if (questionPanel != null) questionPanel.SetActive(true);

@@ -3,9 +3,7 @@ using UnityEngine;
 
 public class MathAnswerGate : MonoBehaviour
 {
-    // Gate letters. Only the letter is drawn on the gate (single Khmer
-    // consonants render correctly in TextMeshPro); the full answers are
-    // listed in the question panel, which shapes Khmer properly.
+
     public static readonly string[] Letters = { "ក", "ខ", "គ" };
 
     public static string LetterFor(int i)
@@ -17,6 +15,10 @@ public class MathAnswerGate : MonoBehaviour
     public int index;
     public Color gateColor = new Color(0.2f, 0.55f, 0.9f, 1f);
     public Color textColor = Color.white;
+    [Tooltip("Gate colour after the player runs through the right answer.")]
+    public Color correctColor = new Color(0.2f, 0.75f, 0.3f, 1f);
+    [Tooltip("Gate colour after the player runs through a wrong answer.")]
+    public Color wrongColor = new Color(0.9f, 0.2f, 0.2f, 1f);
     [Tooltip("Multiplier for the answer text size.")]
     public float textScale = 1f;
 
@@ -131,6 +133,30 @@ public class MathAnswerGate : MonoBehaviour
 
         Value = answer;
         SetText(letter);
+        ResetColor();
+    }
+
+    // Turns the gate green (right answer) or red (wrong answer).
+    public void ShowResult(bool correct)
+    {
+        SetPanelColor(correct ? correctColor : wrongColor);
+    }
+
+    // Back to the normal gate colour for the next question.
+    public void ResetColor()
+    {
+        SetPanelColor(gateColor);
+    }
+
+    void SetPanelColor(Color color)
+    {
+        if (!Application.isPlaying) return;
+        if (panelRenderer == null)
+        {
+            var panel = transform.Find("Panel");
+            if (panel != null) panelRenderer = panel.GetComponent<Renderer>();
+        }
+        if (panelRenderer != null) panelRenderer.material.color = color;
     }
 
     void SetText(string text)

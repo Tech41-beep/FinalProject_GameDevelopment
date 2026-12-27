@@ -1,4 +1,5 @@
 
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -8,30 +9,28 @@ public class GateQuestionManager : MonoBehaviour
     public static GateQuestionManager Instance { get; private set; }
 
     [Header("Khmer Font")]
-    [Tooltip("Drag your Battambang-Regular.ttf font here.")]
     public Font khmerSourceFont;
-
-    [Tooltip("Optional TextMeshPro Khmer font asset (used for the gate letters).")]
     public TMP_FontAsset khmerFont;
 
-    [Header("Gates (Exactly 3)")]
+    [Header("Answer Gates")]
     public MathAnswerGate[] gates = new MathAnswerGate[3];
     public float gateSpacing = 3.33f;
     public Vector3 gateSize = new Vector3(3f, 3.5f, 0.4f);
 
-    [Header("Runner")]
+    [Header("Player")]
     public bool alignToPlayerLanes = true;
     public bool respawnAhead = true;
     public float aheadDistance = 50f;
 
     [Header("True / False")]
-    [Tooltip("Colour of the cube that blocks the unused lane in true / false questions.")]
-    public Color blockerColor = new Color(0.75f, 0.2f, 0.2f, 1f);
+    public Color blockerColor = new Color(0.75f, 0.2f, 0.2f);
     public float blockerHeight = 2f;
 
-    [Header("Messages")]
+    [Header("Feedback")]
     public string correctMessage = "ត្រឹមត្រូវ!";
     public string wrongMessage = "ខុសហើយ!";
+    public float resultShowSeconds = 0.8f;
+    public bool showRightGateWhenWrong = true;
 
     [Header("Progress")]
     public int score;
@@ -39,18 +38,25 @@ public class GateQuestionManager : MonoBehaviour
 
     public GateQuestion Current { get; private set; }
 
-    private readonly List<int> deck = new List<int>();
+    private readonly List<int> questionDeck = new List<int>();
     private readonly List<int> trueFalseDeck = new List<int>();
 
     private PlayerController playerController;
-    private GameObject blocker;
-
     private Transform player;
     private Renderer road;
     private float[] laneX;
+    private GameObject blocker;
 
     private bool finished;
     private bool hasSubmittedCurrentQuestion;
+
+    private static GameHud Hud => GameHud.Create();
+
+    private bool GameEnded =>
+        GameManager.Instance != null &&
+        GameManager.Instance.IsGameEnded;
+
+    // INITIALIZATION
 
     private void Awake()
     {
@@ -61,16 +67,9 @@ public class GateQuestionManager : MonoBehaviour
     {
         FindPlayer();
         ResolveFont();
-
         CreateGates();
         AlignToLanes();
-
-        // Hide gates until RandomQuestionManager selects multiple choice.
-        foreach (var gate in gates)
-        {
-            if (gate != null)
-                gate.gameObject.SetActive(false);
-        }
+        SetGatesActive(false);
     }
 
     private void OnDestroy()
@@ -79,39 +78,36 @@ public class GateQuestionManager : MonoBehaviour
             Instance = null;
     }
 
-    private static GameHud Hud => GameHud.Create();
-
     private void FindPlayer()
     {
-        var pc = FindFirstObjectByType<PlayerController>();
+        playerController = FindFirstObjectByType<PlayerController>();
 
-        if (pc != null)
+        if (playerController != null)
         {
-            playerController = pc;
-            player = pc.transform;
-            road = pc.road;
-            laneX = pc.LaneX;
-            return;
+            player = playerController.transform;
+            road = playerController.road;
+            laneX = playerController.LaneX;
         }
+        else
+        {
+            GameObject go = GameObject.FindGameObjectWithTag("Player");
 
-        var go = GameObject.FindGameObjectWithTag("Player");
-
-        if (go != null)
-            player = go.transform;
+            if (go != null)
+                player = go.transform;
+        }
     }
 
     private void ResolveFont()
     {
-        // Static SDF assets (or LiberationSans) have no Khmer glyphs and
-        // render boxes; use the shared dynamic Khmer font instead.
         if (!KhmerFont.HasKhmer(khmerFont))
             khmerFont = KhmerFont.Get(khmerSourceFont);
 
         if (khmerFont == null)
-            Debug.LogWarning("GateQuestionManager: No Khmer font found.", this);
+            Debug.LogWarning("Khmer font not found.");
     }
 
-    [ContextMenu("Create Gates")]
+    // CREATE AND POSITION THREE GATES
+
     public void CreateGates()
     {
         if (gates == null || gates.Length != 3)
@@ -121,13 +117,10 @@ public class GateQuestionManager : MonoBehaviour
         {
             if (gates[i] != null) continue;
 
-            var go = new GameObject("AnswerGate_" + (i + 1));
-
+            GameObject go = new GameObject("AnswerGate_" + (i + 1));
             go.transform.SetParent(transform, false);
-            go.transform.localRotation = Quaternion.identity;
 
-            var gate = go.AddComponent<MathAnswerGate>();
-
+            MathAnswerGate gate = go.AddComponent<MathAnswerGate>();
             gate.index = i;
             gates[i] = gate;
         }
@@ -143,13 +136,11 @@ public class GateQuestionManager : MonoBehaviour
 
             gates[i].index = i;
 
-            // Put each gate exactly on the player's lane X position.
             float x = HasLanes()
                 ? laneX[i] - transform.position.x
                 : (i - 1) * gateSpacing;
 
-            gates[i].transform.localPosition = new Vector3(x, 0f, 0f);
-
+            gates[i].transform.localPosition = new Vector3(x, 0, 0);
             gates[i].Build(gateSize);
         }
     }
@@ -162,92 +153,101 @@ public class GateQuestionManager : MonoBehaviour
 
         if (HasLanes())
         {
-            // Use the same lane positions the player moves between.
-            float lane = Mathf.Min(
+            gateSpacing = Mathf.Min(
                 Mathf.Abs(laneX[1] - laneX[0]),
                 Mathf.Abs(laneX[2] - laneX[1]));
 
-            gateSpacing = lane;
-            gateSize.x = lane * 0.92f;
+            gateSize.x = gateSpacing * 0.92f;
             position.x = laneX[1];
         }
         else if (road != null)
         {
-            float lane = road.bounds.size.x / 3f;
-
-            gateSpacing = lane;
-            gateSize.x = lane * 0.92f;
+            gateSpacing = road.bounds.size.x / 3f;
+            gateSize.x = gateSpacing * 0.92f;
             position.x = road.bounds.center.x;
         }
-        else
-        {
-            return;
-        }
+        else return;
 
         transform.position = position;
-        transform.rotation = Quaternion.identity;
-
         LayoutGates();
     }
 
     private bool HasLanes()
     {
-        return alignToPlayerLanes && laneX != null && laneX.Length >= 3;
+        return laneX != null && laneX.Length >= 3;
     }
 
     private void MoveAhead()
     {
         if (!respawnAhead || player == null) return;
 
-        Vector3 forward = transform.forward;
-
-        float along = Vector3.Dot(
+        float distance = Vector3.Dot(
             player.position - transform.position,
-            forward);
+            transform.forward);
 
-        transform.position += forward * (along + aheadDistance);
+        transform.position += transform.forward * (distance + aheadDistance);
     }
 
-    // Called by RandomQuestionManager when multiple choice is selected.
-    public void ShowNextQuestion()
+    private void SetGatesActive(bool active)
     {
-        if (finished) return;
-
-        if (GameManager.Instance != null &&
-            GameManager.Instance.IsGameEnded)
-            return;
-
-        hasSubmittedCurrentQuestion = false;
-
-        ClearBlockedLane();
-        NextQuestion();
-
-        // Move the gates in front of the player.
-        MoveAhead();
-
-        foreach (var gate in gates)
+        foreach (MathAnswerGate gate in gates)
         {
             if (gate != null)
-                gate.gameObject.SetActive(true);
+                gate.gameObject.SetActive(active);
         }
     }
 
-    // Called by RandomQuestionManager when true / false is selected.
-    // Shows the statement in the same panel, puts "True" and "False" on two
-    // lanes and blocks the third lane with a cube the player cannot enter.
+    // MULTIPLE-CHOICE QUESTIONS
+
+    public void ShowNextQuestion()
+    {
+        if (finished || GameEnded) return;
+
+        hasSubmittedCurrentQuestion = false;
+        ClearBlockedLane();
+
+        NextQuestion();
+        MoveAhead();
+        SetGatesActive(true);
+    }
+
+    private void NextQuestion()
+    {
+        Current = NextBankQuestion();
+
+        if (Current == null)
+        {
+            Debug.LogError("No Khmer questions available.");
+            return;
+        }
+
+        questionsAsked++;
+
+        string[] letters = new string[3];
+
+        for (int i = 0; i < 3; i++)
+        {
+            letters[i] = MathAnswerGate.LetterFor(i);
+
+            if (gates[i] != null)
+                gates[i].SetAnswer(Current.answers[i], khmerFont, letters[i]);
+        }
+
+        if (Hud != null)
+            Hud.ShowQuestion(Current.Text, letters, Current.answers);
+    }
+
+    // TRUE / FALSE QUESTIONS
+
     public void ShowTrueFalseQuestion()
     {
-        if (finished) return;
-
-        if (GameManager.Instance != null &&
-            GameManager.Instance.IsGameEnded)
-            return;
+        if (finished || GameEnded) return;
 
         var entry = NextTrueFalseEntry();
 
         if (entry == null)
         {
-            Debug.LogError("GateQuestionManager: No true / false questions available.");
+            Debug.LogError("No True / False questions available.");
             return;
         }
 
@@ -255,15 +255,18 @@ public class GateQuestionManager : MonoBehaviour
 
         int blockedLane = PickBlockedLane();
 
-        // The two open lanes, left to right.
-        var open = new List<int>();
-        for (int i = 0; i < 3; i++)
-            if (i != blockedLane) open.Add(i);
+        List<int> openLanes = new List<int>();
 
-        // Randomly decide which open lane is "True".
+        for (int i = 0; i < 3; i++)
+        {
+            if (i != blockedLane)
+                openLanes.Add(i);
+        }
+
         bool trueOnLeft = Random.Range(0, 2) == 0;
-        int trueLane = trueOnLeft ? open[0] : open[1];
-        int falseLane = trueOnLeft ? open[1] : open[0];
+
+        int trueLane = trueOnLeft ? openLanes[0] : openLanes[1];
+        int falseLane = trueOnLeft ? openLanes[1] : openLanes[0];
 
         Current = new GateQuestion
         {
@@ -271,19 +274,18 @@ public class GateQuestionManager : MonoBehaviour
             answers = new string[3],
             correctIndex = entry.isTrue ? trueLane : falseLane
         };
+
         Current.answers[trueLane] = KhmerTrueFalseBank.TrueLabel;
         Current.answers[falseLane] = KhmerTrueFalseBank.FalseLabel;
-        Current.answers[blockedLane] = "";
 
         questionsAsked++;
 
-        // The two open gates are lettered ក and ខ from left to right.
-        var letters = new string[3];
-        letters[open[0]] = MathAnswerGate.LetterFor(0);
-        letters[open[1]] = MathAnswerGate.LetterFor(1);
-        letters[blockedLane] = "";
+        string[] letters = new string[3];
+        letters[openLanes[0]] = MathAnswerGate.LetterFor(0);
+        letters[openLanes[1]] = MathAnswerGate.LetterFor(1);
 
-        if (Hud != null) Hud.ShowQuestion(Current.Text, letters, Current.answers);
+        if (Hud != null)
+            Hud.ShowQuestion(Current.Text, letters, Current.answers);
 
         MoveAhead();
 
@@ -298,11 +300,9 @@ public class GateQuestionManager : MonoBehaviour
                 gates[i].SetAnswer(Current.answers[i], khmerFont, letters[i]);
         }
 
-        ShowBlocker(blockedLane);  
-
+        ShowBlocker(blockedLane);
     }
 
-    // Always block an outside lane so both answers can still be reached.
     private int PickBlockedLane()
     {
         int lane = playerController != null ? playerController.Lane : 1;
@@ -322,45 +322,25 @@ public class GateQuestionManager : MonoBehaviour
             blocker.transform.SetParent(transform, false);
 
             blocker.GetComponent<Collider>().isTrigger = true;
-            var body = blocker.AddComponent<Rigidbody>();
-            body.isKinematic = true;
-            blocker.AddComponent<LaneObstacle>();
 
+            Rigidbody body = blocker.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+
+            blocker.AddComponent<LaneObstacle>();
             blocker.GetComponent<Renderer>().material.color = blockerColor;
         }
 
-        float x = gates[lane] != null
-            ? gates[lane].transform.localPosition.x
-            : (lane - 1) * gateSpacing;
+        float x = gates[lane].transform.localPosition.x;
 
-        blocker.transform.localPosition = new Vector3(x, blockerHeight * 0.5f, 0f);
-        blocker.transform.localScale = new Vector3(gateSize.x, blockerHeight, gateSize.x * 0.6f);
+        blocker.transform.localPosition =
+            new Vector3(x, blockerHeight / 2f, 0);
+
+        blocker.transform.localScale =
+            new Vector3(gateSize.x, blockerHeight, gateSize.x * 0.6f);
+
         blocker.SetActive(true);
     }
 
-    public void HitObstacle()
-    {
-        if (finished || hasSubmittedCurrentQuestion || GameManager.Instance.IsGameEnded)
-            return;
-
-        hasSubmittedCurrentQuestion = true;
-        GameManager.Instance.onObstacleHit();
-        if (Hud != null) Hud.ShowFeedback(wrongMessage, false);
-
-        ClearBlockedLane();
-        foreach (var gate in gates)
-            if (gate != null) gate.gameObject.SetActive(false);
-
-        if (GameManager.Instance.IsGameEnded)
-        {
-            finished = true;
-            if (Hud != null) Hud.HideQuestion();
-        }
-        else
-        {
-            RandomQuestionManager.Instance.QuestionFinished();
-        }
-    }
     private void ClearBlockedLane()
     {
         if (blocker != null)
@@ -370,69 +350,15 @@ public class GateQuestionManager : MonoBehaviour
             playerController.BlockedLane = -1;
     }
 
-    private KhmerTrueFalseBank.Entry NextTrueFalseEntry()
+    // RANDOM QUESTION SELECTION
+
+    private int DrawRandomIndex(List<int> deck, int count)
     {
-        var all = KhmerTrueFalseBank.All;
+        if (count == 0) return -1;
 
-        if (all == null || all.Length == 0)
-            return null;
-
-        // Shuffle the deck when all statements have been used.
-        if (trueFalseDeck.Count == 0)
-        {
-            for (int i = 0; i < all.Length; i++)
-                trueFalseDeck.Add(i);
-
-            for (int i = trueFalseDeck.Count - 1; i > 0; i--)
-            {
-                int j = Random.Range(0, i + 1);
-                (trueFalseDeck[i], trueFalseDeck[j]) = (trueFalseDeck[j], trueFalseDeck[i]);
-            }
-        }
-
-        int pick = trueFalseDeck[trueFalseDeck.Count - 1];
-        trueFalseDeck.RemoveAt(trueFalseDeck.Count - 1);
-
-        return all[pick];
-    }
-
-    private void NextQuestion()
-    {
-        Current = NextBankQuestion();
-
-        if (Current == null)
-        {
-            Debug.LogError("GateQuestionManager: No Khmer questions available.");
-            return;
-        }
-
-        questionsAsked++;
-
-        var letters = new string[3];
-        for (int i = 0; i < 3; i++)
-            letters[i] = MathAnswerGate.LetterFor(i);
-
-        if (Hud != null) Hud.ShowQuestion(Current.Text, letters, Current.answers);
-
-        for (int i = 0; i < 3; i++)
-        {
-            if (gates[i] != null)
-                gates[i].SetAnswer(Current.answers[i], khmerFont, letters[i]);
-        }
-    }
-
-    private GateQuestion NextBankQuestion()
-    {
-        if (KhmerQuestionBank.All == null ||
-            KhmerQuestionBank.All.Length == 0)
-        {
-            return null;
-        }
-
-        // Shuffle the deck when all questions have been used.
         if (deck.Count == 0)
         {
-            for (int i = 0; i < KhmerQuestionBank.All.Length; i++)
+            for (int i = 0; i < count; i++)
                 deck.Add(i);
 
             for (int i = deck.Count - 1; i > 0; i--)
@@ -445,75 +371,131 @@ public class GateQuestionManager : MonoBehaviour
             }
         }
 
-        int pick = deck[deck.Count - 1];
+        int index = deck[deck.Count - 1];
         deck.RemoveAt(deck.Count - 1);
 
-        return KhmerQuestionBank.Make(pick);
+        return index;
     }
 
-    // Called when the player enters one of the three answer gates.
+    private GateQuestion NextBankQuestion()
+    {
+        int index = DrawRandomIndex(
+            questionDeck,
+            KhmerQuestionBank.All.Length);
+
+        return index < 0 ? null : KhmerQuestionBank.Make(index);
+    }
+
+    private KhmerTrueFalseBank.Entry NextTrueFalseEntry()
+    {
+        int index = DrawRandomIndex(
+            trueFalseDeck,
+            KhmerTrueFalseBank.All.Length);
+
+        return index < 0 ? null : KhmerTrueFalseBank.All[index];
+    }
+
+    // ANSWER CHECKING AND FEEDBACK
+
     public void SubmitAnswer(MathAnswerGate gate)
     {
-        if (finished ||
-            hasSubmittedCurrentQuestion ||
-            Current == null ||
-            gate == null)
+        if (finished || hasSubmittedCurrentQuestion ||
+            Current == null || gate == null || GameEnded)
             return;
 
-        if (GameManager.Instance != null &&
-            GameManager.Instance.IsGameEnded)
-            return;
-
-        // Prevent multiple trigger events from submitting the same answer.
         hasSubmittedCurrentQuestion = true;
 
         bool correct = Current.IsCorrect(gate.index);
 
-        if (GameManager.Instance != null)
+        AudioManager.PlaySound(correct ? "correct" : "wrong");
+
+        // Selected gate: green if correct, red if wrong.
+        gate.ShowResult(correct);
+
+        // Show the correct gate in green after a wrong answer.
+        if (!correct && showRightGateWhenWrong)
         {
-            GameManager.Instance.OnAnswer(correct);
-        }
-        else if (correct)
-        {
-            score++;
+            int right = Current.correctIndex;
+
+            if (right >= 0 && right < gates.Length &&
+                gates[right] != null && gates[right].gameObject.activeSelf)
+            {
+                gates[right].ShowResult(true);
+            }
         }
 
-        if (Hud != null) Hud.ShowFeedback(correct ? correctMessage : wrongMessage, correct);
+        if (GameManager.Instance != null)
+            GameManager.Instance.OnAnswer(correct);
+        else if (correct)
+            score++;
+
+        if (Hud != null)
+            Hud.ShowFeedback(
+                correct ? correctMessage : wrongMessage,
+                correct);
 
         ClearBlockedLane();
 
-        if (GameManager.Instance != null &&
-            GameManager.Instance.IsGameEnded)
+        StartCoroutine(HideGatesAfter(
+            resultShowSeconds, questionsAsked));
+
+        if (GameEnded)
         {
             finished = true;
 
-            foreach (var g in gates)
-            {
-                if (g != null)
-                    g.gameObject.SetActive(false);
-            }
-
-            if (Hud != null) Hud.HideQuestion();
+            if (Hud != null)
+                Hud.HideQuestion();
 
             return;
         }
 
-        // Hide multiple-choice gates while another question is selected.
-        foreach (var g in gates)
-        {
-            if (g != null)
-                g.gameObject.SetActive(false);
-        }
-
         if (RandomQuestionManager.Instance != null)
+            RandomQuestionManager.Instance.QuestionFinished();
+    }
+
+    // OBSTACLE COLLISION
+
+    public void HitObstacle()
+    {
+        if (finished || hasSubmittedCurrentQuestion || GameEnded)
+            return;
+
+        hasSubmittedCurrentQuestion = true;
+
+        AudioManager.PlaySound("hit");
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.onObstacleHit();
+
+        if (Hud != null)
+            Hud.ShowFeedback(wrongMessage, false);
+
+        ClearBlockedLane();
+        SetGatesActive(false);
+
+        if (GameEnded)
+        {
+            finished = true;
+
+            if (Hud != null)
+                Hud.HideQuestion();
+        }
+        else if (RandomQuestionManager.Instance != null)
         {
             RandomQuestionManager.Instance.QuestionFinished();
         }
-        else
-        {
-            Debug.LogWarning(
-                "RandomQuestionManager is missing from the scene.",
-                this);
-        }
+    }
+
+    // HIDE GATES AFTER FEEDBACK
+
+    private IEnumerator HideGatesAfter(float seconds, int questionNumber)
+    {
+        yield return new WaitForSeconds(seconds);
+
+        // Do not hide gates  belonging to a newer question.
+        if (questionNumber != questionsAsked)
+            yield break;
+
+        SetGatesActive(false);
     }
 }
