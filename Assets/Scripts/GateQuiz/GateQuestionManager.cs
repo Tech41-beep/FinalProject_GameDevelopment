@@ -1,4 +1,5 @@
 
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -32,6 +33,12 @@ public class GateQuestionManager : MonoBehaviour
     [Header("Messages")]
     public string correctMessage = "ត្រឹមត្រូវ!";
     public string wrongMessage = "ខុសហើយ!";
+
+    [Header("Answer Colours")]
+    [Tooltip("How long the gates stay green / red after an answer, in seconds.")]
+    public float resultShowSeconds = 0.8f;
+    [Tooltip("After a wrong answer, also turn the right gate green.")]
+    public bool showRightGateWhenWrong = true;
 
     [Header("Progress")]
     public int score;
@@ -471,6 +478,16 @@ public class GateQuestionManager : MonoBehaviour
         bool correct = Current.IsCorrect(gate.index);
         AudioManager.PlaySound(correct ? "correct" : "wrong");
 
+        // Green for the right answer, red for a wrong one.
+        gate.ShowResult(correct);
+        if (!correct && showRightGateWhenWrong)
+        {
+            int right = Current.correctIndex;
+            if (right >= 0 && right < gates.Length && gates[right] != null &&
+                gates[right].gameObject.activeSelf)
+                gates[right].ShowResult(true);
+        }
+
         if (GameManager.Instance != null)
         {
             GameManager.Instance.OnAnswer(correct);
@@ -489,23 +506,16 @@ public class GateQuestionManager : MonoBehaviour
         {
             finished = true;
 
-            foreach (var g in gates)
-            {
-                if (g != null)
-                    g.gameObject.SetActive(false);
-            }
+            StartCoroutine(HideGatesAfter(resultShowSeconds, questionsAsked));
 
             if (Hud != null) Hud.HideQuestion();
 
             return;
         }
 
-        // Hide multiple-choice gates while another question is selected.
-        foreach (var g in gates)
-        {
-            if (g != null)
-                g.gameObject.SetActive(false);
-        }
+        // Keep the coloured gates visible for a moment, then hide them
+        // while the next question is selected.
+        StartCoroutine(HideGatesAfter(resultShowSeconds, questionsAsked));
 
         if (RandomQuestionManager.Instance != null)
         {
@@ -516,6 +526,21 @@ public class GateQuestionManager : MonoBehaviour
             Debug.LogWarning(
                 "RandomQuestionManager is missing from the scene.",
                 this);
+        }
+    }
+
+    // Hides the gates after the green / red colour has been shown.
+    // Skipped if a new question has already started.
+    private IEnumerator HideGatesAfter(float seconds, int questionNumber)
+    {
+        yield return new WaitForSeconds(seconds);
+
+        if (questionNumber != questionsAsked) yield break;
+
+        foreach (var g in gates)
+        {
+            if (g != null)
+                g.gameObject.SetActive(false);
         }
     }
 }

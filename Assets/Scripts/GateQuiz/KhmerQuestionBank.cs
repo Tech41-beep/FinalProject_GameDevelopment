@@ -14,7 +14,6 @@ public static class KhmerQuestionBank
             this.correctIndex = correctIndex;
         }
     }
-
     public static readonly Entry[] All =
     {
         new Entry("ប្រាសាទអង្គរវត្តសាងសង់ក្នុងរជ្ជកាលព្រះមហាក្សត្រអង្គណា?",
