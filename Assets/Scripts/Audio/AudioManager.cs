@@ -17,6 +17,8 @@ public class AudioManager : MonoBehaviour
         }
         instance = this;
         DontDestroyOnLoad(gameObject);
+
+        AudioListener.volume = PlayerPrefs.GetInt("Muted", 0) == 1 ? 0f : 1f;
     }
 
     void OnEnable() => SceneManager.sceneLoaded += AddClicks;
@@ -33,9 +35,41 @@ public class AudioManager : MonoBehaviour
         foreach (Button button in buttons)
         {
             button.onClick.AddListener(PlayClick);
+            if (button.name == "SoundButton")
+            {
+                Transform t = button.transform;
+                UpdateIcons(t);
+                button.onClick.AddListener(() =>
+                {
+                    ToggleSound();
+                    UpdateIcons(t);
+                });
+            }
         }
     }
 
+    void ToggleSound()
+    {
+        bool mute = AudioListener.volume > 0f;
+
+        AudioListener.volume = mute ? 0f : 1f;
+
+        PlayerPrefs.SetInt("Muted", mute ? 1 : 0);
+
+        PlayerPrefs.Save();
+        Debug.Log("Sound clicked, volume = " + AudioListener.volume);
+    }
+
+    void UpdateIcons(Transform soundButton)
+    {
+        bool muted = AudioListener.volume == 0f;
+
+        Transform on = soundButton.Find("IconOn");
+        Transform off = soundButton.Find("IconOff");
+
+        if (on != null) on.gameObject.SetActive(!muted);
+        if (off != null) off.gameObject.SetActive(muted);
+    }
     void PlayClick()
     {
         PlaySound("click");
