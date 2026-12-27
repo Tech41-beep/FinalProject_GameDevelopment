@@ -7,13 +7,13 @@ public class WinFireworks : MonoBehaviour
     [Tooltip("How far in front of the camera the fireworks burst, in meters.")]
     [SerializeField] private float distance = 18f;
     [Tooltip("Seconds between fireworks.")]
-    [SerializeField] private float interval = 0.25f;
-    [Tooltip("How many rockets launch each time.")]
-    [SerializeField] private int rocketsPerLaunch = 2;
+    
+    [SerializeField] private int rocketsPerLaunch = 6;
     [Tooltip("Makes every spark bigger or smaller.")]
     [SerializeField] private float sparkScale = 1.8f;
     [Tooltip("Firework sound volume. 0 is silent.")]
-    [SerializeField, Range(0f, 1f)] private float volume = 0.7f;
+    [SerializeField] private float volume = 0.7f;
+    [SerializeField] private float celebrationDuration = 3f;
 
     private static readonly Color[] Palette =
     {
@@ -98,8 +98,6 @@ public class WinFireworks : MonoBehaviour
         StartCoroutine(Loop());
     }
 
-    // The Win screen is a full-screen overlay canvas, which hides everything behind it.
-    // Draw it through the camera instead, 100 m away, so fireworks closer than that show on top.
     private void ShowOverUi()
     {
         foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
@@ -114,18 +112,22 @@ public class WinFireworks : MonoBehaviour
 
     private IEnumerator Loop()
     {
-        // A big first volley, then a few at a time.
-        for (int i = 0; i < 6; i++)
+        float endTime = Time.unscaledTime + celebrationDuration;
+
+        for (int i = 0; i < rocketsPerLaunch; i++)
         {
             Launch();
             yield return new WaitForSecondsRealtime(0.12f);
         }
 
-        while (true)
+        float remainingTime = endTime - Time.unscaledTime;
+
+        if (remainingTime > 0)
         {
-            yield return new WaitForSecondsRealtime(Random.Range(interval * 0.6f, interval * 1.4f));
-            for (int i = 0; i < rocketsPerLaunch; i++) Launch();
+            yield return new WaitForSecondsRealtime(remainingTime);
         }
+
+        Destroy(gameObject);
     }
 
     private void Launch()
