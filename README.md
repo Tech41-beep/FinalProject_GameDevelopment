@@ -57,6 +57,10 @@ To run this project locally:
 4. Choose the cloned project folder and open it with Unity 6000.3.8f1.
 5. Open Assets/Scenes/MainMenuScene.unity and press Play.
 
+## Download and Demo
+- [Watch the demo video](https://drive.google.com/file/d/1RBH1PVC6ooeUKmZp4JkP5MXXeOtsVMyI/view?usp=sharing)
+- [Release page](https://github.com/Tech41-beep/FinalProject_GameDevelopment/releases/tag/v1.0)
+
 
 ## 👨‍💻 Development Team
 
