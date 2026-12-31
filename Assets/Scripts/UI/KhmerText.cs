@@ -236,16 +236,12 @@ public class KhmerText : MonoBehaviour
 
         private static void Create()
         {
-            foreach (var old in Resources.FindObjectsOfTypeAll<UIDocument>())
-                if (old != null && old.gameObject.name == "KhmerText Panel (hidden)")
-                    DestroySafe(old.gameObject);
-
-            var settings = ScriptableObject.CreateInstance<PanelSettings>();
-            settings.name = "KhmerTextPanelSettings";
-            settings.themeStyleSheet = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
-            settings.scale = 1f;
-            settings.sortingOrder = 100;
+            var settings = Resources.Load<PanelSettings>("KhmerPanelSettings");
+            if (settings == null)
+            {
+                Debug.LogError("KhmerPanelSettings not found in Resources");
+                return;
+            }
 
             host = new GameObject(HostName);
             document = host.AddComponent<UIDocument>();
@@ -260,13 +256,7 @@ public class KhmerText : MonoBehaviour
             Users = Mathf.Max(0, Users - 1);
             if (Users > 0 || host == null) return;
 
-            var settings = document != null ? document.panelSettings : null;
             DestroySafe(host);
-            if (settings != null)
-            {
-                DestroySafe(settings.themeStyleSheet);
-                DestroySafe(settings);
-            }
             host = null;
             document = null;
             configured = false;
